@@ -1,0 +1,47 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getStorageMode, readDatabase } from "@/lib/store/repository";
+import { isUserAssignedToTarget } from "@/lib/targeting/resolve";
+
+export async function getShellContext() {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  const db = readDatabase();
+  const mode = getStorageMode();
+
+  let pendingCount = 0;
+  for (const col of db.collections) {
+    if (col.status !== "OPEN") continue;
+    const myTargets = col.targets.filter((t) => isUserAssignedToTarget(user, t));
+    if (myTargets.length === 0) continue;
+    const subs = db.submissions.filter((s) => s.collectionId === col.id);
+    const subByTarget = new Map(subs.map((s) => [s.targetId, s]));
+    const needsAction = myTargets.some((t) => {
+      const s = subByTarget.get(t.id);
+      return !s || s.status === "DRAFT" || s.status === "REJECTED";
+    });
+    if (needsAction) pendingCount += 1;
+  }
+
+  return {
+    db,
+    user,
+    mode,
+    pendingCount,
+    availableUsers:
+      mode === "local"
+        ? db.users
+            .filter((u) => u.isActive)
+            .map((u) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              jobTitle: u.jobTitle,
+              role: u.role,
+            }))
+        : [],
+  };
+}

@@ -1,0 +1,18 @@
+# Next.js
+/.next/
+/out/
+/node_modules/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Local standalone runtime data
+/data/gyomusil-db.json
+/data/uploads/
+
+# Misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f7f6f3;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f1ee;
+  --ink-primary: #111111;
+  --ink-body: #2f3437;
+  --ink-muted: #787774;
+  --border-hairline: #eaeaea;
+  --border-strong: #d7d6d1;
+
+  --pastel-red-bg: #fdebeb;
+  --pastel-red-ink: #9f2f2d;
+  --pastel-blue-bg: #e1f3fe;
+  --pastel-blue-ink: #1f6c9f;
+  --pastel-green-bg: #edf3ec;
+  --pastel-green-ink: #346538;
+  --pastel-yellow-bg: #fbf3db;
+  --pastel-yellow-ink: #956400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-body);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: "Noto Serif KR", Georgia, "Batang", serif;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.font-mono-meta {
+  font-family: "JetBrains Mono", "SF Mono", Consolas, monospace;
+}
+
+.flat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.flat-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.btn-primary {
+  background: #111111;
+  color: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.btn-primary:hover {
+  background: #333333;
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: #2f3437;
+  border: 1px solid #e2e1dd;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.btn-secondary:hover {
+  background: #f7f6f3;
+  border-color: #cfceca;
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.field-input {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e1dd;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #111111;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.field-input:focus {
+  border-color: #111111;
+}
+
+kbd.keycap {
+  border: 1px solid #eaeaea;
+  border-radius: 4px;
+  background: #f7f6f3;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-family: "JetBrains Mono", "SF Mono", monospace;
+  color: #787774;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .flat-card {
+    border: 1px solid #d4d4d4 !important;
+    box-shadow: none !important;
+  }
+}
