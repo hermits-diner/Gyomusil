@@ -11,6 +11,13 @@ import type {
   SubmissionReview,
 } from "@/types/domain";
 import { createInitialSeedDatabase } from "./seed";
+import {
+  createDefaultApprovalLines,
+  createDefaultCalendarEvents,
+  createDefaultNotices,
+  createDefaultStudentBriefings,
+  DEFAULT_USER_EXTENSIONS,
+} from "./staffroom-seed";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "gyomusil-db.json");
@@ -39,7 +46,50 @@ function ensureLocalStorage() {
 export function readDatabase(): GyomusilDatabase {
   ensureLocalStorage();
   const raw = fs.readFileSync(DB_FILE, "utf8");
-  return JSON.parse(raw) as GyomusilDatabase;
+  const parsed = JSON.parse(raw) as Partial<GyomusilDatabase> &
+    Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">;
+
+  // 기존 로컬 DB 파일이 있어도 Stage 1 신규 필드들을 안전하게 보강(무중단 마이그레이션)
+  let mutated = false;
+  for (const u of parsed.users) {
+    const preset = DEFAULT_USER_EXTENSIONS[u.id];
+    if (u.extensionNumber === undefined && preset) {
+      u.extensionNumber = preset.extensionNumber;
+      mutated = true;
+    }
+    if (u.dutyKeywords === undefined && preset) {
+      u.dutyKeywords = preset.dutyKeywords;
+      mutated = true;
+    }
+  }
+
+  const allUserIds = parsed.users.filter((u) => u.isActive).map((u) => u.id);
+  const homeroomIds = parsed.users
+    .filter((u) => u.isActive && u.orgUnitIds.includes("role-homeroom"))
+    .map((u) => u.id);
+
+  if (!Array.isArray(parsed.notices)) {
+    parsed.notices = createDefaultNotices(allUserIds, homeroomIds);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.studentBriefings)) {
+    parsed.studentBriefings = createDefaultStudentBriefings();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.approvalLines)) {
+    parsed.approvalLines = createDefaultApprovalLines();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.calendarEvents)) {
+    parsed.calendarEvents = createDefaultCalendarEvents();
+    mutated = true;
+  }
+
+  const hydrated = parsed as GyomusilDatabase;
+  if (mutated) {
+    writeDatabase(hydrated);
+  }
+  return hydrated;
 }
 
 export function writeDatabase(db: GyomusilDatabase): void {

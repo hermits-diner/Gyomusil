@@ -10,7 +10,7 @@ export default async function NewCollectionPage({
 }: {
   searchParams: Promise<{ template?: string }>;
 }) {
-  const { db, user, mode, pendingCount, availableUsers } = await getShellContext();
+  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } = await getShellContext();
   const params = await searchParams;
   const initialTemplate = params.template ? getStandardTemplateByKey(params.template) : undefined;
 
@@ -21,6 +21,7 @@ export default async function NewCollectionPage({
       storageMode={mode}
       availableUsers={availableUsers}
       pendingCount={pendingCount}
+      unackedNoticeCount={unackedNoticeCount}
     >
       <CollectionBuilder
         orgUnits={db.orgUnits}

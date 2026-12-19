@@ -12,6 +12,8 @@ const upsertUserSchema = z.object({
   role: z.enum(["ADMIN", "MANAGER", "TEACHER", "STAFF"]).default("TEACHER"),
   isActive: z.boolean().default(true),
   orgUnitIds: z.array(z.string()).default([]),
+  extensionNumber: z.string().optional(),
+  dutyKeywords: z.array(z.string()).optional(),
 });
 
 const createOrgUnitSchema = z.object({
@@ -67,6 +69,8 @@ export async function POST(request: Request) {
     existing.role = parsed.data.role;
     existing.isActive = parsed.data.isActive;
     existing.orgUnitIds = Array.from(new Set(parsed.data.orgUnitIds));
+    existing.extensionNumber = parsed.data.extensionNumber?.trim() || undefined;
+    existing.dutyKeywords = (parsed.data.dutyKeywords ?? []).map((k) => k.trim()).filter(Boolean);
     writeDatabase(db);
     return NextResponse.json({ user: existing });
   }
@@ -81,6 +85,8 @@ export async function POST(request: Request) {
     isActive: parsed.data.isActive,
     orgUnitIds: Array.from(new Set(parsed.data.orgUnitIds)),
     leaderOrgUnitIds: [],
+    extensionNumber: parsed.data.extensionNumber?.trim() || undefined,
+    dutyKeywords: (parsed.data.dutyKeywords ?? []).map((k) => k.trim()).filter(Boolean),
   };
   db.users.push(created);
   writeDatabase(db);

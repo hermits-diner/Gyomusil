@@ -13,6 +13,8 @@ export interface ParsedRosterRow {
   classes: string[];
   subjects: string[];
   roleTags: string[];
+  extensionNumber: string;
+  dutyKeywords: string[];
   error?: string;
 }
 
@@ -50,6 +52,8 @@ export async function generateRosterTemplateBuffer(db: GyomusilDatabase): Promis
     { header: "담임학급", key: "classes", width: 14 },
     { header: "담당교과", key: "subjects", width: 14 },
     { header: "직책태그(쉼표구분)", key: "roleTags", width: 22 },
+    { header: "내선번호", key: "extensionNumber", width: 12 },
+    { header: "세부담당업무(쉼표구분)", key: "dutyKeywords", width: 32 },
   ];
 
   const headerRow = ws.getRow(1);
@@ -77,6 +81,8 @@ export async function generateRosterTemplateBuffer(db: GyomusilDatabase): Promis
       classes: pickByType(user, "CLASS"),
       subjects: pickByType(user, "SUBJECT"),
       roleTags: pickByType(user, "ROLE"),
+      extensionNumber: user.extensionNumber ?? "",
+      dutyKeywords: (user.dutyKeywords ?? []).join(", "),
     });
   }
 
@@ -116,6 +122,8 @@ export async function parseRosterExcel(buffer: Buffer): Promise<ParsedRosterRow[
     const classes = splitMulti(cellText(7));
     const subjects = splitMulti(cellText(8));
     const roleTags = splitMulti(cellText(9));
+    const extensionNumber = cellText(10);
+    const dutyKeywords = splitMulti(cellText(11));
 
     if (!name && !email) return;
 
@@ -134,6 +142,8 @@ export async function parseRosterExcel(buffer: Buffer): Promise<ParsedRosterRow[
       classes,
       subjects,
       roleTags,
+      extensionNumber,
+      dutyKeywords,
       error,
     });
   });
@@ -171,6 +181,8 @@ export function applyRosterRowsToDatabase(
       existing.role = row.role;
       existing.isActive = true;
       existing.orgUnitIds = uniqueUnitIds;
+      if (row.extensionNumber) existing.extensionNumber = row.extensionNumber;
+      if (row.dutyKeywords.length > 0) existing.dutyKeywords = row.dutyKeywords;
       updatedCount += 1;
     } else {
       const created: StaffUser = {
@@ -183,6 +195,8 @@ export function applyRosterRowsToDatabase(
         isActive: true,
         orgUnitIds: uniqueUnitIds,
         leaderOrgUnitIds: [],
+        extensionNumber: row.extensionNumber || undefined,
+        dutyKeywords: row.dutyKeywords.length > 0 ? row.dutyKeywords : undefined,
       };
       db.users.push(created);
       createdCount += 1;

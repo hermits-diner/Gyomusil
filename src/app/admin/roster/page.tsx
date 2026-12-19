@@ -5,7 +5,7 @@ import { getShellContext } from "@/lib/layout/shell-data";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRosterPage() {
-  const { db, user, mode, pendingCount, availableUsers } = await getShellContext();
+  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } = await getShellContext();
 
   return (
     <AppShell
@@ -14,6 +14,7 @@ export default async function AdminRosterPage() {
       storageMode={mode}
       availableUsers={availableUsers}
       pendingCount={pendingCount}
+      unackedNoticeCount={unackedNoticeCount}
     >
       <RosterManager
         initialUsers={db.users}

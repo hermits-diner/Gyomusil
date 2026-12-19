@@ -45,6 +45,8 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
   const [jobTitle, setJobTitle] = useState("교사");
   const [role, setRole] = useState<UserRole>("TEACHER");
   const [selectedOrgIds, setSelectedOrgIds] = useState<string[]>([]);
+  const [extensionNumber, setExtensionNumber] = useState("");
+  const [dutyKeywordsText, setDutyKeywordsText] = useState("");
 
   // New org unit inline
   const [newOrgType, setNewOrgType] = useState<OrgUnitType>("DEPT");
@@ -114,6 +116,8 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
     setJobTitle("교사");
     setRole("TEACHER");
     setSelectedOrgIds([]);
+    setExtensionNumber("");
+    setDutyKeywordsText("");
     setShowUserForm(true);
   }
 
@@ -124,11 +128,17 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
     setJobTitle(u.jobTitle);
     setRole(u.role);
     setSelectedOrgIds([...u.orgUnitIds]);
+    setExtensionNumber(u.extensionNumber ?? "");
+    setDutyKeywordsText((u.dutyKeywords ?? []).join(", "));
     setShowUserForm(true);
   }
 
   async function handleSaveUser(e: React.FormEvent) {
     e.preventDefault();
+    const dutyKeywords = dutyKeywordsText
+      .split(/[,;/]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     const res = await fetch("/api/roster", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -140,6 +150,8 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
         role,
         isActive: true,
         orgUnitIds: selectedOrgIds,
+        extensionNumber: extensionNumber.trim() || undefined,
+        dutyKeywords,
       }),
     });
     const json = await res.json();
@@ -387,6 +399,31 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[12px] text-[#5C5B58] mb-1">내선번호</label>
+              <input
+                type="text"
+                value={extensionNumber}
+                onChange={(e) => setExtensionNumber(e.target.value)}
+                placeholder="예: 201"
+                className="field-input font-mono-meta"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[12px] text-[#5C5B58] mb-1">
+                세부 담당업무 키워드 (쉼표로 구분)
+              </label>
+              <input
+                type="text"
+                value={dutyKeywordsText}
+                onChange={(e) => setDutyKeywordsText(e.target.value)}
+                placeholder="예: 시간표, 결보강, 컴시간, 1학년1반 담임"
+                className="field-input"
+              />
+            </div>
+          </div>
+
           <div className="space-y-2 pt-2 border-t border-[#EAEAEA]">
             <div className="text-[12px] font-medium text-[#111111]">다중 소속 태그 선택</div>
             <div className="space-y-2">
@@ -514,6 +551,7 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
             <thead>
               <tr className="bg-[#F7F6F3] border-b border-[#EAEAEA] text-left">
                 <th className="px-4 py-2.5 font-medium text-[#2F3437]">성명</th>
+                <th className="px-4 py-2.5 font-medium text-[#2F3437]">내선</th>
                 <th className="px-4 py-2.5 font-medium text-[#2F3437]">이메일</th>
                 <th className="px-4 py-2.5 font-medium text-[#2F3437]">직책 / 권한</th>
                 <th className="px-4 py-2.5 font-medium text-[#2F3437]">다중 소속 태그</th>
@@ -525,6 +563,15 @@ export function RosterManager({ initialUsers, initialOrgUnits, isAdmin }: Props)
                 <tr key={u.id} className="hover:bg-[#FBFBFA]">
                   <td className="px-4 py-3 font-semibold text-[#111111] whitespace-nowrap">
                     {u.name}
+                  </td>
+                  <td className="px-4 py-3 font-mono-meta text-[12px] text-[#111111] whitespace-nowrap">
+                    {u.extensionNumber ? (
+                      <span className="px-1.5 py-0.5 rounded bg-[#F7F6F3] border border-[#EAEAEA]">
+                        {u.extensionNumber}
+                      </span>
+                    ) : (
+                      <span className="text-[#9B9A97]">-</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 font-mono-meta text-[12px] text-[#5C5B58] whitespace-nowrap">
                     {u.email}

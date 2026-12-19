@@ -26,11 +26,19 @@ export async function getShellContext() {
     if (needsAction) pendingCount += 1;
   }
 
+  const unackedNoticeCount = db.notices.filter(
+    (n) =>
+      n.requireAck &&
+      n.targetUserIds.includes(user.id) &&
+      !n.acks.some((a) => a.userId === user.id)
+  ).length;
+
   return {
     db,
     user,
     mode,
     pendingCount,
+    unackedNoticeCount,
     availableUsers:
       mode === "local"
         ? db.users

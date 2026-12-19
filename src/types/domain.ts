@@ -47,6 +47,8 @@ export interface StaffUser {
   isActive: boolean;
   orgUnitIds: string[];
   leaderOrgUnitIds: string[];
+  extensionNumber?: string;
+  dutyKeywords?: string[];
 }
 
 export interface TableColumnSchema {
@@ -169,10 +171,88 @@ export interface StandardTemplate {
   fields: Omit<CollectionField, "id">[];
 }
 
+// --- Stage 1 Quick Wins Domain Models ---
+
+export type NoticeTargetPreset = "ALL_STAFF" | "ALL_TEACHERS" | "HOMEROOM_TEACHERS" | "MANAGERS";
+
+export interface NoticeAck {
+  userId: string;
+  userName: string;
+  ackedAt: string;
+}
+
+export interface StaffNotice {
+  id: string;
+  schoolId: string;
+  deptName: string;
+  authorId: string;
+  authorName: string;
+  title: string;
+  content: string;
+  isPinned: boolean;
+  requireAck: boolean;
+  targetPreset: NoticeTargetPreset;
+  targetUserIds: string[];
+  acks: NoticeAck[];
+  createdAt: string;
+}
+
+export type GradeScope = "전체" | "1학년" | "2학년" | "3학년";
+
+export interface StudentBriefing {
+  id: string;
+  schoolId: string;
+  briefingDate: string; // YYYY-MM-DD
+  gradeScope: GradeScope;
+  deptName: string;
+  authorId: string;
+  authorName: string;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+
+export type ApprovalCategory = "복무" | "출장" | "예산·회계" | "학사·평가" | "기타";
+
+export interface ApprovalStep {
+  role: string;
+  kind: "DRAFT" | "REVIEW" | "COOP" | "APPROVE";
+}
+
+export interface ApprovalLineRule {
+  id: string;
+  schoolId: string;
+  category: ApprovalCategory;
+  caseName: string;
+  conditionNote: string;
+  steps: ApprovalStep[];
+  referenceNote: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  schoolId: string;
+  date: string; // YYYY-MM-DD
+  endDate?: string;
+  timeOrPeriod?: string;
+  deptName: string;
+  title: string;
+  audience?: string;
+  place?: string;
+  source: "MANUAL" | "WEEKLY_PLAN";
+  sourceCollectionId?: string;
+  authorName?: string;
+  createdAt: string;
+}
+
 export interface GyomusilDatabase {
   school: School;
   orgUnits: OrgUnit[];
   users: StaffUser[];
   collections: Collection[];
   submissions: Submission[];
+  notices: StaffNotice[];
+  studentBriefings: StudentBriefing[];
+  approvalLines: ApprovalLineRule[];
+  calendarEvents: CalendarEvent[];
 }

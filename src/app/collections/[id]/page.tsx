@@ -11,7 +11,7 @@ export default async function CollectionDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { db, user, mode, pendingCount, availableUsers } = await getShellContext();
+  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } = await getShellContext();
   const { id } = await params;
 
   const found = getCollectionWithSubmissions(db, id);
@@ -26,6 +26,7 @@ export default async function CollectionDetailPage({
       storageMode={mode}
       availableUsers={availableUsers}
       pendingCount={pendingCount}
+      unackedNoticeCount={unackedNoticeCount}
     >
       <CollectionWorkspace collectionId={id} currentUser={user} />
     </AppShell>

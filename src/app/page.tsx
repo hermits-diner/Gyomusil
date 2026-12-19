@@ -1,10 +1,12 @@
 import Link from "next/link";
 import {
+  AddressBook,
   ArrowRight,
   CalendarBlank,
   CheckCircle,
   Clock,
   FilePlus,
+  Megaphone,
   SquaresFour,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
@@ -14,6 +16,7 @@ import {
   SubmissionStatusBadge,
   VisibilityBadge,
 } from "@/components/ui/StatusBadge";
+import { getUnifiedCalendarEvents } from "@/lib/calendar/aggregate";
 import { getShellContext } from "@/lib/layout/shell-data";
 import { STANDARD_TEMPLATES } from "@/lib/templates/standard-templates";
 import { isUserAssignedToTarget } from "@/lib/targeting/resolve";
@@ -22,7 +25,8 @@ import type { SubmissionStatus } from "@/types/domain";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { db, user, mode, pendingCount, availableUsers } = await getShellContext();
+  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } =
+    await getShellContext();
 
   const unitById = new Map(db.orgUnits.map((o) => [o.id, o]));
   const myTags = user.orgUnitIds
@@ -88,6 +92,18 @@ export default async function HomePage() {
       item.pendingReviewCount > 0
   );
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const unackedNotices = db.notices.filter(
+    (n) =>
+      n.requireAck &&
+      n.targetUserIds.includes(user.id) &&
+      !n.acks.some((a) => a.userId === user.id)
+  );
+  const todayBriefings = db.studentBriefings.filter((b) => b.briefingDate === todayStr);
+  const unifiedEvents = getUnifiedCalendarEvents(db);
+  const upcomingEvents = unifiedEvents.slice(0, 5);
+  const weeklySyncedCount = unifiedEvents.filter((e) => e.source === "WEEKLY_PLAN").length;
+
   return (
     <AppShell
       school={db.school}
@@ -95,6 +111,7 @@ export default async function HomePage() {
       storageMode={mode}
       availableUsers={availableUsers}
       pendingCount={pendingCount}
+      unackedNoticeCount={unackedNoticeCount}
     >
       <div className="space-y-10">
         {/* Header */}
@@ -177,6 +194,144 @@ export default async function HomePage() {
             </div>
             <div className="text-[12px] text-[#787774]">
               증빙 파일 확인 및 승인·반려 대기
+            </div>
+          </div>
+        </section>
+
+        {/* Online Staffroom Quick Wins 2-Column Bento */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Left: Unacked Notices & Today's Homeroom Briefings */}
+          <div className="flat-card p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#111111]">
+                  <Megaphone size={16} weight="bold" />
+                  <span>공지 확인 · 오늘 조·종례 안내</span>
+                </div>
+                <Link
+                  href="/board"
+                  className="text-[12px] text-[#787774] hover:text-[#111111] inline-flex items-center gap-1"
+                >
+                  <span>전체 보기</span>
+                  <ArrowRight size={12} weight="bold" />
+                </Link>
+              </div>
+
+              {unackedNotices.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-mono-meta text-[#9F2F2D]">
+                    확인 필요 필독 공지 ({unackedNotices.length}건)
+                  </div>
+                  {unackedNotices.slice(0, 2).map((n) => (
+                    <Link
+                      key={n.id}
+                      href="/board"
+                      className="block px-3 py-2 rounded-md border border-[#F0C8C8] bg-[#FFFDFD] hover:bg-[#FDEBEC] transition-colors"
+                    >
+                      <div className="text-[12.5px] font-medium text-[#111111] truncate">
+                        [{n.deptName}] {n.title}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-mono-meta text-[#787774]">
+                  오늘 조·종례 학생 전달 ({todayBriefings.length}건)
+                </div>
+                {todayBriefings.length === 0 ? (
+                  <div className="text-[12.5px] text-[#787774] py-2">
+                    오늘 등록된 학생 안내사항이 없습니다.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#EAEAEA] border-t border-b border-[#EAEAEA]">
+                    {todayBriefings.slice(0, 3).map((b) => (
+                      <Link
+                        key={b.id}
+                        href="/board?tab=briefings"
+                        className="py-2 flex items-center justify-between gap-2 hover:bg-[#FBFBFA]"
+                      >
+                        <span className="text-[12.5px] text-[#2F3437] truncate">
+                          <span className="font-semibold text-[#111111]">[{b.gradeScope}]</span>{" "}
+                          {b.title}
+                        </span>
+                        <span className="text-[11px] text-[#787774] shrink-0">{b.deptName}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-[#EAEAEA] flex items-center justify-between gap-2">
+              <Link
+                href="/directory"
+                className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#111111] hover:underline"
+              >
+                <AddressBook size={14} weight="bold" />
+                <span>내선·담당업무 검색</span>
+              </Link>
+              <Link
+                href="/directory?tab=approval"
+                className="text-[12.5px] text-[#5C5B58] hover:text-[#111111] hover:underline"
+              >
+                NEIS·에듀파인 결재선 한눈표 →
+              </Link>
+            </div>
+          </div>
+
+          {/* Right: Unified School Calendar (Auto-synced from Weekly Plan) */}
+          <div className="flat-card p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#111111]">
+                  <CalendarBlank size={16} weight="bold" />
+                  <span>학교 통합 일정</span>
+                  <span
+                    className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full"
+                    style={{ backgroundColor: "#E1F3FE", color: "#1F6C9F" }}
+                  >
+                    주간업무 연동 {weeklySyncedCount}건
+                  </span>
+                </div>
+                <Link
+                  href="/calendar"
+                  className="text-[12px] text-[#787774] hover:text-[#111111] inline-flex items-center gap-1"
+                >
+                  <span>캘린더 열기</span>
+                  <ArrowRight size={12} weight="bold" />
+                </Link>
+              </div>
+
+              <div className="divide-y divide-[#EAEAEA] border-t border-b border-[#EAEAEA]">
+                {upcomingEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="py-2 flex items-start justify-between gap-3 text-[12.5px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium text-[#111111] truncate">{ev.title}</div>
+                      <div className="text-[11.5px] text-[#787774] truncate">
+                        {ev.deptName}
+                        {ev.place ? ` · ${ev.place}` : ""}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-mono-meta text-[11.5px] text-[#2F3437]">
+                        {ev.date.slice(5)}
+                      </div>
+                      <div className="text-[10.5px] text-[#787774]">
+                        {ev.source === "WEEKLY_PLAN" ? "주간업무" : "학사일정"}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="text-[11.5px] text-[#787774]">
+              주간업무 추진계획에 입력한 일정이 이곳과 통합 캘린더에 자동 반영됩니다.
             </div>
           </div>
         </section>

@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  AddressBook,
   Buildings,
+  CalendarBlank,
   ClipboardText,
   FilePlus,
   House,
+  Megaphone,
   SignOut,
   SquaresFour,
   UsersThree,
@@ -20,6 +23,7 @@ interface AppShellProps {
   storageMode: "supabase" | "local";
   availableUsers: { id: string; name: string; email: string; jobTitle: string; role: string }[];
   pendingCount?: number;
+  unackedNoticeCount?: number;
   children: React.ReactNode;
 }
 
@@ -29,6 +33,7 @@ export function AppShell({
   storageMode,
   availableUsers,
   pendingCount = 0,
+  unackedNoticeCount = 0,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -37,6 +42,9 @@ export function AppShell({
 
   const navItems = [
     { href: "/", label: "내 할 일 · 홈", icon: House, badge: pendingCount > 0 ? pendingCount : undefined },
+    { href: "/board", label: "공지 · 조·종례 안내", icon: Megaphone, badge: unackedNoticeCount > 0 ? unackedNoticeCount : undefined },
+    { href: "/calendar", label: "통합 학사 캘린더", icon: CalendarBlank },
+    { href: "/directory", label: "내선 · 결재선 검색", icon: AddressBook },
     { href: "/templates", label: "표준 템플릿 7종", icon: SquaresFour },
     { href: "/collections/new", label: "새 취합 만들기", icon: FilePlus },
     { href: "/admin/roster", label: "교직원·조직 관리", icon: UsersThree, adminOnly: true },
@@ -131,13 +139,15 @@ export function AppShell({
                   ACTIVE
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[#787774]">
-                <span>2차 정기고사 감독배정</span>
-                <span className="font-mono-meta text-[10px]">NEXT</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[#111111] font-medium">공지·캘린더·결재선</span>
+                <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EDF3EC] text-[#346538]">
+                  ACTIVE
+                </span>
               </div>
               <div className="flex items-center justify-between text-[#787774]">
-                <span>3차 결보강·수당정산</span>
-                <span className="font-mono-meta text-[10px]">PLAN</span>
+                <span>2차 수당검증·야자감독</span>
+                <span className="font-mono-meta text-[10px]">NEXT</span>
               </div>
             </div>
           </div>

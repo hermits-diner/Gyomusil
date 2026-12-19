@@ -1,5 +1,12 @@
 import type { GyomusilDatabase, OrgUnit, StaffUser } from "@/types/domain";
 import { STANDARD_TEMPLATES } from "@/lib/templates/standard-templates";
+import {
+  createDefaultApprovalLines,
+  createDefaultCalendarEvents,
+  createDefaultNotices,
+  createDefaultStudentBriefings,
+  DEFAULT_USER_EXTENSIONS,
+} from "./staffroom-seed";
 
 const SCHOOL_ID = "school-hanbit-hs";
 
@@ -162,6 +169,14 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
   const deptUnits = ORG_UNITS.filter((u) => u.type === "DEPT");
   const subjectUnits = ORG_UNITS.filter((u) => u.type === "SUBJECT");
   const teachersOnly = USERS.filter((u) => u.role !== "STAFF");
+  const enrichedUsers = USERS.map((u) => ({
+    ...u,
+    ...(DEFAULT_USER_EXTENSIONS[u.id] ?? {}),
+  }));
+  const allUserIds = enrichedUsers.map((u) => u.id);
+  const homeroomIds = enrichedUsers
+    .filter((u) => u.orgUnitIds.includes("role-homeroom"))
+    .map((u) => u.id);
 
   return {
     school: {
@@ -172,7 +187,7 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
       semester: 2,
     },
     orgUnits: ORG_UNITS,
-    users: USERS,
+    users: enrichedUsers,
     collections: [
       {
         id: "col-weekly-dec4",
@@ -688,5 +703,9 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
         updatedAt: "2026-12-19T08:50:00+09:00",
       },
     ],
+    notices: createDefaultNotices(allUserIds, homeroomIds),
+    studentBriefings: createDefaultStudentBriefings(),
+    approvalLines: createDefaultApprovalLines(),
+    calendarEvents: createDefaultCalendarEvents(),
   };
 }
