@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const planId = searchParams.get("planId");
   const format = searchParams.get("format") ?? "xlsx";
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const plan = db.examPlans.find((p) => p.id === planId) ?? db.examPlans[0];
   if (!plan) return NextResponse.json({ error: "고사 계획을 찾을 수 없습니다." }, { status: 404 });
 
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const safeTitle = plan.title.replace(/\s+/g, "_");
 
   if (format === "hwpx") {
-    const buffer = await generateExamScheduleHwpx(db.school.name, plan, result);
+    const buffer = await generateExamScheduleHwpx(db.school.name, plan, result, db);
     const fname = encodeURIComponent(`${safeTitle}_감독배정표.hwpx`);
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,

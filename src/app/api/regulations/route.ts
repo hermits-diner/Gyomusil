@@ -5,7 +5,7 @@ import {
   parseUploadedRegulationDocument,
   searchRegulations,
 } from "@/lib/regulations/search";
-import { readDatabase, writeDatabase } from "@/lib/store/repository";
+import { appendAuditLog, readDatabase, writeDatabase } from "@/lib/store/repository";
 import type { RegulationArticle, RegulationCategory } from "@/types/domain";
 
 const VALID_CATEGORIES = new Set<RegulationCategory>([
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   const q = searchParams.get("q") ?? "";
   const category = searchParams.get("category") ?? "ALL";
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const result = searchRegulations(db.regulations, q, category);
 
   return NextResponse.json({
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "규정 등록·임포트는 관리자·부장 전용입니다." }, { status: 403 });
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const contentType = request.headers.get("content-type") ?? "";
 
   if (contentType.includes("multipart/form-data")) {
@@ -85,7 +85,15 @@ export async function POST(request: Request) {
     });
 
     db.regulations.push(...parsedArticles);
-    writeDatabase(db);
+    appendAuditLog(
+      db,
+      user,
+      "REGULATIONS_IMPORTED",
+      "REGULATION",
+      docTitle,
+      `${category} ${parsedArticles.length}개 조항 임포트`
+    );
+    await writeDatabase(db);
     return NextResponse.json({ importedCount: parsedArticles.length, articles: parsedArticles });
   }
 
@@ -113,7 +121,15 @@ export async function POST(request: Request) {
     updatedAt: now,
   };
   db.regulations.unshift(created);
-  writeDatabase(db);
+  appendAuditLog(
+    db,
+    user,
+    "REGULATION_CREATED",
+    "REGULATION",
+    `${created.docTitle} ${created.articleNo}`,
+    created.title
+  );
+  await writeDatabase(db);
   return NextResponse.json({ article: created }, { status: 201 });
 }
 
@@ -127,8 +143,8 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "ID가 필요합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   db.regulations = db.regulations.filter((r) => r.id !== id);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ ok: true });
 }

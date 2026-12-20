@@ -5,12 +5,12 @@ import {
   generateRosterTemplateBuffer,
   parseRosterExcel,
 } from "@/lib/excel/roster";
-import { readDatabase, writeDatabase } from "@/lib/store/repository";
+import { appendAuditLog, readDatabase, writeDatabase } from "@/lib/store/repository";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
-  const db = readDatabase();
+  const db = await readDatabase();
   const buffer = await generateRosterTemplateBuffer(db);
   const fileName = encodeURIComponent(`${db.school.name}_교직원_명단_양식.xlsx`);
 
@@ -51,9 +51,17 @@ export async function POST(request: Request) {
     });
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const summary = applyRosterRowsToDatabase(db, rows);
-  writeDatabase(db);
+  appendAuditLog(
+    db,
+    user,
+    "ROSTER_EXCEL_IMPORTED",
+    "ROSTER",
+    "교직원 명부 일괄 업로드",
+    `신규/갱신 처리: ${rows.length}행`
+  );
+  await writeDatabase(db);
 
   return NextResponse.json({
     ...summary,

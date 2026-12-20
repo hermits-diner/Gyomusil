@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { readDatabase, writeDatabase } from "@/lib/store/repository";
+import { appendAuditLog, readDatabase, writeDatabase } from "@/lib/store/repository";
 import type { SupervisionSlot, SupervisionSwapRequest, SupervisionType } from "@/types/domain";
 import type { SupervisionFairnessRow } from "@/lib/excel/supervision";
 
@@ -81,7 +81,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const slots = db.supervisionSlots.slice().sort((a, b) => a.date.localeCompare(b.date));
   const fairnessByType = computeFairnessByType(slots, db.users);
 
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const body = await request.json();
-  const db = readDatabase();
+  const db = await readDatabase();
 
   if (body?.kind === "slot") {
     if (user.role !== "ADMIN" && user.role !== "MANAGER") {
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       note: parsed.data.note?.trim() || undefined,
     };
     db.supervisionSlots.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ slot: created }, { status: 201 });
   }
 
@@ -166,7 +166,7 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
     db.supervisionSwaps.unshift(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ swap: created }, { status: 201 });
   }
 
@@ -204,7 +204,15 @@ export async function POST(request: Request) {
       }
     }
 
-    writeDatabase(db);
+    appendAuditLog(
+      db,
+      user,
+      swap.status === "APPROVED" ? "SUPERVISION_SWAP_APPROVED" : "SUPERVISION_SWAP_REJECTED",
+      "SUPERVISION",
+      `${swap.fromTeacherName} → ${swap.toTeacherName}`,
+      `감독 교체 ${swap.status === "APPROVED" ? "승인" : "반려"} (${swap.reason})`
+    );
+    await writeDatabase(db);
     return NextResponse.json({ swap });
   }
 
@@ -221,8 +229,8 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "ID가 필요합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   db.supervisionSlots = db.supervisionSlots.filter((s) => s.id !== id);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ ok: true });
 }

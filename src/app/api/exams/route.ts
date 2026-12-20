@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { extractCollectionExclusions, generateExamSchedule } from "@/lib/exams/scheduler";
-import { readDatabase, writeDatabase } from "@/lib/store/repository";
+import { appendAuditLog, readDatabase, writeDatabase } from "@/lib/store/repository";
 import type { ExamManualExclusion, ExamSessionSlot } from "@/types/domain";
 
 const generateSchema = z.object({
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
-  const db = readDatabase();
+  const db = await readDatabase();
   const activePlan =
     db.examPlans.find((p) => p.id === searchParams.get("planId")) ?? db.examPlans[0];
 
@@ -67,7 +67,7 @@ export async function GET(request: Request) {
   if (!result) {
     result = generateExamSchedule(db, activePlan, sessions, manualExclusions);
     db.examResults.push(result);
-    writeDatabase(db);
+    await writeDatabase(db);
   }
 
   return NextResponse.json({
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const body = await request.json();
-  const db = readDatabase();
+  const db = await readDatabase();
 
   if (body?.kind === "generate") {
     const parsed = generateSchema.safeParse(body);
@@ -119,7 +119,15 @@ export async function POST(request: Request) {
     if (existingIdx >= 0) db.examResults[existingIdx] = result;
     else db.examResults.push(result);
 
-    writeDatabase(db);
+    appendAuditLog(
+      db,
+      user,
+      "EXAM_SCHEDULE_GENERATED",
+      "EXAM",
+      plan.title,
+      `시험실 ${result.assignments.length}건 자동 배정 (제외 연동 ${result.syncedExclusionsCount}건)`
+    );
+    await writeDatabase(db);
     return NextResponse.json({ plan, result });
   }
 
@@ -147,7 +155,7 @@ export async function POST(request: Request) {
       roomDeskCapacity: parsed.data.roomDeskCapacity,
     };
     db.examSessions.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ session: created }, { status: 201 });
   }
 
@@ -169,7 +177,7 @@ export async function POST(request: Request) {
       reason: parsed.data.reason.trim(),
     };
     db.examManualExclusions.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ exclusion: created }, { status: 201 });
   }
 
@@ -188,15 +196,15 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!kind || !id) return NextResponse.json({ error: "삭제 정보가 부족합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   if (kind === "session") {
     db.examSessions = db.examSessions.filter((s) => s.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
   if (kind === "exclusion") {
     db.examManualExclusions = db.examManualExclusions.filter((m) => m.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "지원하지 않는 삭제 유형입니다." }, { status: 400 });

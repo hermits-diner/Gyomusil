@@ -52,7 +52,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const items = db.collections
     .slice()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const id = `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const now = new Date().toISOString();
 
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
   };
 
   db.collections.unshift(created);
-  writeDatabase(db);
+  await writeDatabase(db);
 
   return NextResponse.json({ collection: created }, { status: 201 });
 }

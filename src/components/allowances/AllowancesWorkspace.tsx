@@ -180,7 +180,7 @@ export function AllowancesWorkspace({ canEditConfig }: { canEditConfig: boolean 
     await loadData();
   }
 
-  async function handleExcelUpload(target: "activity" | "leave", file: File) {
+  async function handleExcelUpload(target: "activity" | "leave" | "neis_leave", file: File) {
     const fd = new FormData();
     fd.append("target", target);
     fd.append("file", file);
@@ -190,7 +190,8 @@ export function AllowancesWorkspace({ canEditConfig }: { canEditConfig: boolean 
       showToast(json.error ?? "엑셀 업로드 실패");
       return;
     }
-    showToast(`${json.addedCount}건이 업로드되어 자동 검증되었습니다.`);
+    const formatNote = json.detectedFormat ? ` (${json.detectedFormat})` : "";
+    showToast(`${json.addedCount}건이 업로드되어 자동 검증되었습니다.${formatNote}`);
     await loadData();
   }
 
@@ -590,14 +591,32 @@ export function AllowancesWorkspace({ canEditConfig }: { canEditConfig: boolean 
               <h2 className="text-[14.5px] font-semibold text-[#111111]">
                 NEIS 복무 · 연수/전학공 대조 원장 ({leaves.length}건)
               </h2>
-              <div className="flex items-center gap-2 text-[12px]">
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <a href="/api/allowances/export?type=sample_neis_leave" className="btn-secondary px-2.5 py-1 inline-flex items-center gap-1">
+                  <DownloadSimple size={13} weight="bold" />
+                  NEIS 양식
+                </a>
+                <label className="btn-primary px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer">
+                  <UploadSimple size={13} weight="bold" />
+                  NEIS 복무 엑셀 업로드
+                  <input
+                    type="file"
+                    accept=".xlsx"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleExcelUpload("neis_leave", f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
                 <a href="/api/allowances/export?sample=leave" className="btn-secondary px-2.5 py-1 inline-flex items-center gap-1">
                   <DownloadSimple size={13} weight="bold" />
-                  복무 양식
+                  기본 양식
                 </a>
                 <label className="btn-secondary px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer">
                   <UploadSimple size={13} weight="bold" />
-                  복무 엑셀 업로드
+                  기본 업로드
                   <input
                     type="file"
                     accept=".xlsx"
@@ -605,6 +624,7 @@ export function AllowancesWorkspace({ canEditConfig }: { canEditConfig: boolean 
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (f) handleExcelUpload("leave", f);
+                      e.target.value = "";
                     }}
                   />
                 </label>

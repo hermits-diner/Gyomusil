@@ -455,6 +455,113 @@ export interface RegulationArticle {
   updatedAt: string;
 }
 
+// --- Stage 4 Production Infrastructure, Substitutions & Governance ---
+
+export type WeekdayKey = "MON" | "TUE" | "WED" | "THU" | "FRI";
+
+export interface TimetableEntry {
+  id: string;
+  schoolId: string;
+  teacherId: string;
+  teacherName: string;
+  subjectDept: string;
+  weekday: WeekdayKey;
+  period: number; // 1~7
+  className: string; // e.g. "1-1", "2-3(이동)"
+  subjectName: string;
+  roomName?: string;
+}
+
+export type SubstitutionKind = "SUBSTITUTE" | "SWAP";
+export type SubstitutionStatus =
+  | "OPEN"
+  | "REQUESTED"
+  | "ACCEPTED"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export interface SubstitutionRecord {
+  id: string;
+  schoolId: string;
+  date: string; // YYYY-MM-DD
+  weekday: WeekdayKey;
+  period: number;
+  className: string;
+  subjectName: string;
+  subjectDept: string;
+  absentTeacherId: string;
+  absentTeacherName: string;
+  absenceReason: string;
+  linkedLeaveId?: string;
+  kind: SubstitutionKind;
+  substituteTeacherId?: string;
+  substituteTeacherName?: string;
+  swapDate?: string;
+  swapPeriod?: number;
+  status: SubstitutionStatus;
+  linkedAllowanceActivityId?: string;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CustomHwpxTemplateKey =
+  | "weekly_plan"
+  | "performance_plan"
+  | "exam_schedule"
+  | "substitution_ledger";
+
+export interface CustomHwpxTemplate {
+  key: CustomHwpxTemplateKey;
+  label: string;
+  originalFileName: string;
+  storagePath: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  detectedPlaceholders: string[];
+}
+
+export interface NotificationChannelConfig {
+  webhookEnabled: boolean;
+  webhookType: "GOOGLE_CHAT" | "SLACK" | "GENERIC";
+  webhookUrl: string;
+  resendFromEmail: string;
+  notifyOnDeadline: boolean;
+  notifyOnSubstitution: boolean;
+  notifyOnSwap: boolean;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  schoolId: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole;
+  action: string;
+  targetType: string;
+  targetLabel: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface AcademicYearArchive {
+  id: string;
+  academicYear: number;
+  semester: number;
+  archivedAt: string;
+  archivedBy: string;
+  stats: {
+    collections: number;
+    submissions: number;
+    notices: number;
+    allowanceActivities: number;
+    supervisionSlots: number;
+    examPlans: number;
+    substitutions: number;
+  };
+}
+
 export interface GyomusilDatabase {
   school: School;
   orgUnits: OrgUnit[];
@@ -477,4 +584,10 @@ export interface GyomusilDatabase {
   examManualExclusions: ExamManualExclusion[];
   examResults: ExamScheduleResult[];
   regulations: RegulationArticle[];
+  timetableEntries: TimetableEntry[];
+  substitutions: SubstitutionRecord[];
+  notificationConfig: NotificationChannelConfig;
+  customHwpxTemplates: CustomHwpxTemplate[];
+  auditLogs: AuditLogEntry[];
+  academicYearArchives: AcademicYearArchive[];
 }

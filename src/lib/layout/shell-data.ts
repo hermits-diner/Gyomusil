@@ -9,7 +9,7 @@ export async function getShellContext() {
     redirect("/login");
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const mode = getStorageMode();
 
   let pendingCount = 0;
@@ -39,6 +39,10 @@ export async function getShellContext() {
       (sw.toTeacherId === user.id || user.role === "ADMIN" || user.role === "MANAGER")
   ).length;
 
+  const openSubstitutionCount = db.substitutions.filter(
+    (sub) => sub.status === "OPEN" || sub.status === "REQUESTED"
+  ).length;
+
   return {
     db,
     user,
@@ -46,6 +50,7 @@ export async function getShellContext() {
     pendingCount,
     unackedNoticeCount,
     pendingSwapCount,
+    openSubstitutionCount,
     availableUsers:
       mode === "local"
         ? db.users

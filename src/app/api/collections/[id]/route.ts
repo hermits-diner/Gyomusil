@@ -17,7 +17,7 @@ export async function GET(
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { id } = await context.params;
-  const db = readDatabase();
+  const db = await readDatabase();
   const found = getCollectionWithSubmissions(db, id);
   if (!found) {
     return NextResponse.json({ error: "취합 요청을 찾을 수 없습니다." }, { status: 404 });
@@ -112,7 +112,7 @@ export async function PATCH(
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { id } = await context.params;
-  const db = readDatabase();
+  const db = await readDatabase();
   const collection = db.collections.find((c) => c.id === id);
   if (!collection) {
     return NextResponse.json({ error: "취합 요청을 찾을 수 없습니다." }, { status: 404 });
@@ -125,7 +125,7 @@ export async function PATCH(
   if (body.status) collection.status = body.status;
   if (body.dueAt) collection.dueAt = body.dueAt;
   collection.updatedAt = new Date().toISOString();
-  writeDatabase(db);
+  await writeDatabase(db);
 
   return NextResponse.json({ collection });
 }

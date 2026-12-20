@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
-import type { ExamPlan, ExamRoomType, ExamScheduleResult } from "@/types/domain";
+import type { ExamPlan, ExamRoomType, ExamScheduleResult, GyomusilDatabase } from "@/types/domain";
+import { tryRenderWithCustomTemplate } from "@/lib/hwpx/custom-template";
 
 const SKELETON_DIR = path.join(process.cwd(), "src", "lib", "hwpx", "skeleton");
 const PAGE_CONTENT_WIDTH = 42520;
@@ -149,10 +150,25 @@ function collectSkeletonFiles(dir: string, prefix = ""): string[] {
 export async function generateExamScheduleHwpx(
   schoolName: string,
   plan: ExamPlan,
-  result: ExamScheduleResult
+  result: ExamScheduleResult,
+  db?: GyomusilDatabase
 ): Promise<Buffer> {
-  const ids = new IdCounter();
   const title = `${plan.title} 감독배정 및 이동시험실 운영표`;
+  const customBuf = await tryRenderWithCustomTemplate(db, "exam_schedule", {
+    SCHOOL_NAME: schoolName,
+    TITLE: title,
+    DATE_RANGE: `${plan.startDate} ~ ${plan.endDate}`,
+    SUMMARY: `시험실 ${result.assignments.length}건 / 연동 제외 ${result.syncedExclusionsCount}건`,
+    CONTENT: result.assignments
+      .map(
+        (a) =>
+          `${a.date} ${a.period}교시 ${a.roomName} ${a.subjectName} — 정:${a.primaryProctorName ?? "미배정"} / 부:${a.secondaryProctorName ?? "-"}`
+      )
+      .join("\n"),
+  });
+  if (customBuf) return customBuf;
+
+  const ids = new IdCounter();
 
   const blocks: string[] = [
     buildSecPrParagraph(ids),

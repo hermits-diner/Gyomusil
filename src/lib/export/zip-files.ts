@@ -54,7 +54,7 @@ export async function generateNormalizedEvidenceZip(
     const counters = new Map<string, number>();
 
     for (const file of sub.files) {
-      const raw = readUploadedFileBuffer(file.storagePath);
+      const raw = await readUploadedFileBuffer(file.storagePath);
       if (!raw) continue;
 
       const fieldLabel = fieldByKey.get(file.fieldKey)?.label ?? file.fieldKey;

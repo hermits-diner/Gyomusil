@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const rawType = (searchParams.get("type") ?? "야간자율학습") as SupervisionType;
   const type: SupervisionType = VALID_TYPES.has(rawType) ? rawType : "야간자율학습";
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const slots = db.supervisionSlots.filter((s) => s.type === type);
 
   const map = new Map<string, SupervisionFairnessRow>();

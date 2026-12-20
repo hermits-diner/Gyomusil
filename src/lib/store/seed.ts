@@ -22,6 +22,13 @@ import {
   createDefaultExamSessions,
   createDefaultRegulations,
 } from "./stage3-seed";
+import {
+  createDefaultAcademicYearArchives,
+  createDefaultAuditLogs,
+  createDefaultNotificationConfig,
+  createDefaultSubstitutions,
+  createDefaultTimetableEntries,
+} from "./stage4-seed";
 
 const SCHOOL_ID = "school-hanbit-hs";
 
@@ -734,5 +741,11 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
     examManualExclusions: createDefaultExamManualExclusions(),
     examResults: [],
     regulations: createDefaultRegulations(),
+    timetableEntries: createDefaultTimetableEntries(USERS, SCHOOL_ID),
+    substitutions: createDefaultSubstitutions(SCHOOL_ID),
+    notificationConfig: createDefaultNotificationConfig(),
+    customHwpxTemplates: [],
+    auditLogs: createDefaultAuditLogs(SCHOOL_ID),
+    academicYearArchives: createDefaultAcademicYearArchives(),
   };
 }

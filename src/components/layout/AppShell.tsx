@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   AddressBook,
+  ArrowsLeftRight,
   BookOpenText,
   Buildings,
   CalendarBlank,
@@ -13,6 +14,7 @@ import {
   DoorOpen,
   Exam,
   FilePlus,
+  GearSix,
   House,
   Megaphone,
   MoonStars,
@@ -30,6 +32,7 @@ interface AppShellProps {
   pendingCount?: number;
   unackedNoticeCount?: number;
   pendingSwapCount?: number;
+  openSubstitutionCount?: number;
   children: React.ReactNode;
 }
 
@@ -41,6 +44,7 @@ export function AppShell({
   pendingCount = 0,
   unackedNoticeCount = 0,
   pendingSwapCount = 0,
+  openSubstitutionCount = 0,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -53,6 +57,7 @@ export function AppShell({
     { href: "/calendar", label: "통합 학사 캘린더", icon: CalendarBlank },
     { href: "/directory", label: "내선 · 결재선 검색", icon: AddressBook },
     { href: "/allowances", label: "수당 중복 검증", icon: Coins },
+    { href: "/substitutions", label: "결·보강 자동 추천", icon: ArrowsLeftRight, badge: openSubstitutionCount > 0 ? openSubstitutionCount : undefined },
     { href: "/supervision", label: "야자 · 급식 감독표", icon: MoonStars, badge: pendingSwapCount > 0 ? pendingSwapCount : undefined },
     { href: "/rooms", label: "특별실 · 기자재 예약", icon: DoorOpen },
     { href: "/exams", label: "정기고사 통합 운영", icon: Exam },
@@ -60,6 +65,7 @@ export function AppShell({
     { href: "/templates", label: "표준 템플릿 7종", icon: SquaresFour },
     { href: "/collections/new", label: "새 취합 만들기", icon: FilePlus },
     { href: "/admin/roster", label: "교직원·조직 관리", icon: UsersThree, adminOnly: true },
+    { href: "/admin/settings", label: "학교 설정 · 이월 · 감사", icon: GearSix, adminOnly: true },
   ];
 
   async function handleSwitchUser(userId: string) {
@@ -167,6 +173,12 @@ export function AppShell({
                 <span className="text-[#111111] font-medium">정기고사·규정 비서</span>
                 <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EDF3EC] text-[#346538]">
                   ACTIVE
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#111111] font-medium">결보강·NEIS·저장소</span>
+                <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EFECE6] text-[#111111]">
+                  {storageMode === "supabase" ? "SUPABASE" : "LOCAL"}
                 </span>
               </div>
             </div>

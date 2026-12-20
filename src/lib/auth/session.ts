@@ -6,7 +6,7 @@ import type { StaffUser } from "@/types/domain";
 export const SESSION_COOKIE_NAME = "gyomusil_uid";
 
 export async function getCurrentUser(): Promise<StaffUser | null> {
-  const db = readDatabase();
+  const db = await readDatabase();
   const mode = getStorageMode();
 
   if (mode === "supabase") {

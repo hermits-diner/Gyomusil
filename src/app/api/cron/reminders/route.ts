@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { readDatabase } from "@/lib/store/repository";
 
 export async function GET(request: Request) {
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
     }
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const now = Date.now();
   const in36Hours = now + 36 * 60 * 60 * 1000;
   const userById = new Map(db.users.map((u) => [u.id, u]));
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
     title: string;
     dueAt: string;
     recipientEmails: string[];
-    sent: boolean;
+    emailSent: boolean;
+    webhookSent: boolean;
+    details: string;
   }[] = [];
 
   for (const col of db.collections) {
@@ -48,38 +51,37 @@ export async function GET(request: Request) {
     }
 
     const recipients = Array.from(emailSet);
-    let sent = false;
+    if (recipients.length === 0) continue;
 
-    if (recipients.length > 0 && process.env.RESEND_API_KEY) {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-      const resp = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL || "gyomusil@school.example.kr",
-          to: recipients,
-          subject: `[교무실 마감 알림] ${col.title}`,
-          text: `${db.school.name} 교무실 취합 마감 안내입니다.\n\n제목: ${col.title}\n마감일시: ${col.dueAt}\n제출 링크: ${appUrl}/collections/${col.id}`,
-        }),
-      });
-      sent = resp.ok;
-    }
+    const shouldNotify = db.notificationConfig?.notifyOnDeadline !== false;
+    const result = shouldNotify
+      ? await dispatchNotification(db, {
+          eventType: "DEADLINE",
+          title: `[마감 임박] ${col.title}`,
+          message: `미제출 대상 ${recipients.length}명 대상 마감 안내입니다.\n마감일시: ${col.dueAt}`,
+          url: `/collections/${col.id}`,
+          recipientEmails: recipients,
+        })
+      : { emailSent: false, webhookSent: false, details: "마감 알림 비활성화됨" };
 
     notifications.push({
       collectionId: col.id,
       title: col.title,
       dueAt: col.dueAt,
       recipientEmails: recipients,
-      sent,
+      emailSent: result.emailSent,
+      webhookSent: result.webhookSent,
+      details: result.details,
     });
   }
 
   return NextResponse.json({
     checkedAt: new Date(now).toISOString(),
     emailProviderConfigured: Boolean(process.env.RESEND_API_KEY),
+    webhookConfigured: Boolean(
+      (db.notificationConfig?.webhookEnabled && db.notificationConfig.webhookUrl) ||
+        process.env.SCHOOL_WEBHOOK_URL
+    ),
     notifications,
   });
 }

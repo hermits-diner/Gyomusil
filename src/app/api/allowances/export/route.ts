@@ -5,6 +5,7 @@ import {
   generateAllowanceSampleExcel,
   generateAllowanceSettlementExcel,
 } from "@/lib/excel/allowances";
+import { buildNeisLeaveSampleWorkbook } from "@/lib/excel/neis-parser";
 import { readDatabase } from "@/lib/store/repository";
 
 export async function GET(request: Request) {
@@ -13,6 +14,19 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const sample = searchParams.get("sample");
+  const type = searchParams.get("type");
+
+  if (type === "sample_neis_leave") {
+    const buffer = await buildNeisLeaveSampleWorkbook();
+    const fname = encodeURIComponent("NEIS_근무상황목록_업로드_예시.xlsx");
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="neis-leave-sample.xlsx"; filename*=UTF-8''${fname}`,
+      },
+    });
+  }
 
   if (sample === "activity" || sample === "leave") {
     const buffer = await generateAllowanceSampleExcel(sample);
@@ -28,7 +42,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const verification = verifyAllowances(
     db.allowanceActivities,
     db.staffLeaves,

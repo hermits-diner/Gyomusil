@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   AddressBook,
   ArrowRight,
+  ArrowsLeftRight,
   BookOpenText,
   CalendarBlank,
   CheckCircle,
@@ -10,6 +11,7 @@ import {
   DoorOpen,
   Exam,
   FilePlus,
+  GearSix,
   Megaphone,
   MoonStars,
   SquaresFour,
@@ -38,6 +40,7 @@ export default async function HomePage() {
     pendingCount,
     unackedNoticeCount,
     pendingSwapCount,
+    openSubstitutionCount,
     availableUsers,
   } = await getShellContext();
 
@@ -131,6 +134,7 @@ export default async function HomePage() {
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
       pendingSwapCount={pendingSwapCount}
+      openSubstitutionCount={openSubstitutionCount}
     >
       <div className="space-y-10">
         {/* Header */}
@@ -353,6 +357,69 @@ export default async function HomePage() {
               주간업무 추진계획에 입력한 일정이 이곳과 통합 캘린더에 자동 반영됩니다.
             </div>
           </div>
+        </section>
+
+        {/* Stage 2 Operational Modules 3-Column Strip */}
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Link
+            href="/substitutions"
+            className="flat-card flat-card-interactive p-5 space-y-2 block"
+          >
+            <div className="flex items-center justify-between text-[12px] text-[#787774]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <ArrowsLeftRight size={15} weight="bold" />
+                결·보강 자동 추천
+              </span>
+              <span
+                className="font-mono-meta text-[10.5px] px-2 py-0.5 rounded-full"
+                style={
+                  openSubstitutionCount > 0
+                    ? { backgroundColor: "#FDEBEC", color: "#9F2F2D" }
+                    : { backgroundColor: "#EDF3EC", color: "#346538" }
+                }
+              >
+                대기 {openSubstitutionCount}건
+              </span>
+            </div>
+            <div className="font-mono-meta text-[19px] font-medium text-[#111111]">
+              {db.substitutions.length}
+              <span className="text-[12px] font-normal text-[#787774] ml-1">건 처리대장</span>
+            </div>
+            <div className="text-[12px] text-[#787774]">
+              NEIS 복무 연동 · 동교과 공강 추천 · 수당 자동반영
+            </div>
+          </Link>
+
+          <Link
+            href="/admin/settings"
+            className="flat-card flat-card-interactive p-5 space-y-2 block md:col-span-2"
+          >
+            <div className="flex items-center justify-between text-[12px] text-[#787774]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <GearSix size={15} weight="bold" />
+                학교 운영 · 자체 서식 · 이월 · 감사 로그
+              </span>
+              <span
+                className="font-mono-meta text-[10.5px] px-2 py-0.5 rounded-full"
+                style={
+                  mode === "supabase"
+                    ? { backgroundColor: "#EDF3EC", color: "#346538" }
+                    : { backgroundColor: "#EFECE6", color: "#5C5B58" }
+                }
+              >
+                {mode === "supabase" ? "SUPABASE" : "LOCAL MODE"}
+              </span>
+            </div>
+            <div className="font-mono-meta text-[19px] font-medium text-[#111111]">
+              자체 HWPX {db.customHwpxTemplates.length}/4종
+              <span className="text-[12px] font-normal text-[#787774] ml-2">
+                감사 로그 {db.auditLogs.length}건 · 이월 아카이브 {db.academicYearArchives.length}건
+              </span>
+            </div>
+            <div className="text-[12px] text-[#787774]">
+              Supabase·Resend·웹훅 점검, 자체 공문 서식 등록, 신학년도(3월 1일) 이월 관리
+            </div>
+          </Link>
         </section>
 
         {/* Stage 2 Operational Modules 3-Column Strip */}

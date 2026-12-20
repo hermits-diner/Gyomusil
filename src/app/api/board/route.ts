@@ -57,7 +57,7 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const userById = new Map(db.users.map((u) => [u.id, u]));
   const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const body = await request.json();
-  const db = readDatabase();
+  const db = await readDatabase();
   const now = new Date().toISOString();
 
   if (body?.kind === "ack") {
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
         userName: user.name,
         ackedAt: now,
       });
-      writeDatabase(db);
+      await writeDatabase(db);
     }
     return NextResponse.json({ ok: true, noticeId: notice.id, ackedAt: now });
   }
@@ -181,7 +181,7 @@ export async function POST(request: Request) {
       createdAt: now,
     };
     db.notices.unshift(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ notice: created }, { status: 201 });
   }
 
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
       createdAt: now,
     };
     db.studentBriefings.unshift(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ briefing: created }, { status: 201 });
   }
 
@@ -224,7 +224,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "삭제 대상 정보가 부족합니다." }, { status: 400 });
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   if (kind === "notice") {
     const target = db.notices.find((n) => n.id === id);
     if (!target) return NextResponse.json({ error: "공지를 찾을 수 없습니다." }, { status: 404 });
@@ -232,7 +232,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "작성자 또는 관리자만 삭제할 수 있습니다." }, { status: 403 });
     }
     db.notices = db.notices.filter((n) => n.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
 
@@ -243,7 +243,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "작성자 또는 관리자만 삭제할 수 있습니다." }, { status: 403 });
     }
     db.studentBriefings = db.studentBriefings.filter((b) => b.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
 

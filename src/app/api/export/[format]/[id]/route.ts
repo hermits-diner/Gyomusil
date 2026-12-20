@@ -21,7 +21,7 @@ export async function GET(
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { format, id } = await context.params;
-  const db = readDatabase();
+  const db = await readDatabase();
   const found = getCollectionWithSubmissions(db, id);
   if (!found) {
     return NextResponse.json({ error: "취합 요청을 찾을 수 없습니다." }, { status: 404 });

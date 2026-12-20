@@ -17,7 +17,7 @@ export async function POST(
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { id } = await context.params;
-  const db = readDatabase();
+  const db = await readDatabase();
   const collection = db.collections.find((c) => c.id === id);
   if (!collection) {
     return NextResponse.json({ error: "취합 요청을 찾을 수 없습니다." }, { status: 404 });
@@ -59,7 +59,7 @@ export async function POST(
       if (key.startsWith("file:") && value instanceof File && value.size > 0) {
         const fieldKey = key.slice("file:".length);
         const buffer = Buffer.from(await value.arrayBuffer());
-        const saved = saveUploadedFile(
+        const saved = await saveUploadedFile(
           buffer,
           value.name,
           value.type,
@@ -107,7 +107,7 @@ export async function POST(
   }
 
   collection.updatedAt = new Date().toISOString();
-  writeDatabase(db);
+  await writeDatabase(db);
 
   return NextResponse.json({ submission: savedSubmission });
 }

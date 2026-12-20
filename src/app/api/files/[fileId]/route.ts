@@ -11,7 +11,7 @@ export async function GET(
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const { fileId } = await context.params;
-  const db = readDatabase();
+  const db = await readDatabase();
 
   let matchedFile = null;
   let matchedSub = null;
@@ -40,7 +40,7 @@ export async function GET(
     return NextResponse.json({ error: "해당 증빙 파일을 열람할 권한이 없습니다." }, { status: 403 });
   }
 
-  const buffer = readUploadedFileBuffer(matchedFile.storagePath);
+  const buffer = await readUploadedFileBuffer(matchedFile.storagePath);
   if (!buffer) {
     return NextResponse.json({ error: "저장소에서 파일을 찾을 수 없습니다." }, { status: 404 });
   }

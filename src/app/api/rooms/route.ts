@@ -27,7 +27,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   return NextResponse.json({
     rooms: db.specialRooms,
     reservations: db.roomReservations,
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
   const body = await request.json();
-  const db = readDatabase();
+  const db = await readDatabase();
 
   if (body?.kind === "room") {
     if (user.role !== "ADMIN") {
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       note: parsed.data.note?.trim() || undefined,
     };
     db.specialRooms.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ room: created }, { status: 201 });
   }
 
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
       createdAt: new Date().toISOString(),
     };
     db.roomReservations.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ reservation: created }, { status: 201 });
   }
 
@@ -126,14 +126,14 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "삭제할 ID가 필요합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   if (kind === "room") {
     if (user.role !== "ADMIN") {
       return NextResponse.json({ error: "특별실 삭제는 관리자 전용입니다." }, { status: 403 });
     }
     db.specialRooms = db.specialRooms.filter((r) => r.id !== id);
     db.roomReservations = db.roomReservations.filter((res) => res.roomId !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
 
@@ -143,6 +143,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "예약 본인 또는 관리자만 취소할 수 있습니다." }, { status: 403 });
   }
   db.roomReservations = db.roomReservations.filter((r) => r.id !== id);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ ok: true });
 }

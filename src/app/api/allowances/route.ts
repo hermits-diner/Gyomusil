@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { verifyAllowances } from "@/lib/allowances/verifier";
 import { parseAllowanceExcel } from "@/lib/excel/allowances";
-import { readDatabase, writeDatabase } from "@/lib/store/repository";
+import { parseNeisLeaveExcel } from "@/lib/excel/neis-parser";
+import { appendAuditLog, readDatabase, writeDatabase } from "@/lib/store/repository";
 import type { AllowanceActivity, StaffLeaveRecord } from "@/types/domain";
 
 const activitySchema = z.object({
@@ -42,7 +43,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const verification = verifyAllowances(
     db.allowanceActivities,
     db.staffLeaves,
@@ -64,29 +65,67 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const contentType = request.headers.get("content-type") ?? "";
 
   if (contentType.includes("multipart/form-data")) {
     const formData = await request.formData();
-    const target = formData.get("target") === "leave" ? "leave" : "activity";
+    const rawTarget = String(formData.get("target") ?? "activity");
     const file = formData.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "엑셀(.xlsx) 파일을 선택해 주세요." }, { status: 400 });
     }
     const buffer = Buffer.from(await file.arrayBuffer());
+
+    if (rawTarget === "neis_leave") {
+      const parsed = await parseNeisLeaveExcel(buffer, db.school.id, db.users);
+      db.staffLeaves.push(...parsed.leaves);
+      appendAuditLog(
+        db,
+        user,
+        "NEIS_LEAVE_IMPORTED",
+        "ALLOWANCE",
+        file.name,
+        `NEIS 복무 엑셀(${parsed.detectedFormat}) ${parsed.leaves.length}건 연동`
+      );
+      await writeDatabase(db);
+      return NextResponse.json({
+        addedCount: parsed.leaves.length,
+        target: "neis_leave",
+        warnings: parsed.warnings,
+        detectedFormat: parsed.detectedFormat,
+      });
+    }
+
+    const target = rawTarget === "leave" ? "leave" : "activity";
     const parsed = await parseAllowanceExcel(buffer, target, db.school.id);
 
     if (target === "activity") {
       const added = parsed.activities ?? [];
       db.allowanceActivities.push(...added);
-      writeDatabase(db);
+      appendAuditLog(
+        db,
+        user,
+        "ALLOWANCE_ACTIVITY_IMPORTED",
+        "ALLOWANCE",
+        file.name,
+        `교육활동 엑셀 ${added.length}건 업로드`
+      );
+      await writeDatabase(db);
       return NextResponse.json({ addedCount: added.length, target });
     }
 
     const added = parsed.leaves ?? [];
     db.staffLeaves.push(...added);
-    writeDatabase(db);
+    appendAuditLog(
+      db,
+      user,
+      "ALLOWANCE_LEAVE_IMPORTED",
+      "ALLOWANCE",
+      file.name,
+      `복무/연수 엑셀 ${added.length}건 업로드`
+    );
+    await writeDatabase(db);
     return NextResponse.json({ addedCount: added.length, target });
   }
 
@@ -104,7 +143,15 @@ export async function POST(request: Request) {
       minMinutesPerHour: parsed.data.minMinutesPerHour,
       hourlyRates: parsed.data.hourlyRates,
     };
-    writeDatabase(db);
+    appendAuditLog(
+      db,
+      user,
+      "ALLOWANCE_CONFIG_UPDATED",
+      "ALLOWANCE",
+      "수당 인정 기준·단가",
+      `1시간 기준 ${parsed.data.minMinutesPerHour}분, 보결 ${parsed.data.hourlyRates.보결수당.toLocaleString("ko-KR")}원`
+    );
+    await writeDatabase(db);
     return NextResponse.json({ config: db.allowanceConfig });
   }
 
@@ -130,7 +177,7 @@ export async function POST(request: Request) {
       note: parsed.data.note?.trim() || undefined,
     };
     db.allowanceActivities.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ activity: created }, { status: 201 });
   }
 
@@ -155,7 +202,7 @@ export async function POST(request: Request) {
       endTime: parsed.data.endTime,
     };
     db.staffLeaves.push(created);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ leave: created }, { status: 201 });
   }
 
@@ -173,15 +220,15 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "삭제 대상 정보가 부족합니다." }, { status: 400 });
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   if (kind === "activity") {
     db.allowanceActivities = db.allowanceActivities.filter((a) => a.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
   if (kind === "leave") {
     db.staffLeaves = db.staffLeaves.filter((l) => l.id !== id);
-    writeDatabase(db);
+    await writeDatabase(db);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "지원하지 않는 삭제 유형입니다." }, { status: 400 });

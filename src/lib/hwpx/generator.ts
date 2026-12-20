@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import type { Collection, GyomusilDatabase, Submission } from "@/types/domain";
+import { tryRenderWithCustomTemplate } from "@/lib/hwpx/custom-template";
 
 const SKELETON_DIR = path.join(process.cwd(), "src", "lib", "hwpx", "skeleton");
 const PAGE_CONTENT_WIDTH = 42520; // A4 (59528) - left/right margin (8504 * 2)
@@ -336,6 +337,27 @@ export async function generateCollectionHwpxBuffer(
   collection: Collection,
   submissions: Submission[]
 ): Promise<Buffer> {
+  const tplKey =
+    collection.hwpxProfile === "WEEKLY_PLAN"
+      ? "weekly_plan"
+      : collection.hwpxProfile === "PERFORMANCE_ASSESSMENT"
+      ? "performance_plan"
+      : null;
+
+  if (tplKey) {
+    const customBuf = await tryRenderWithCustomTemplate(db, tplKey, {
+      SCHOOL_NAME: db.school.name,
+      TITLE: collection.title,
+      DATE_RANGE: collection.dueAt,
+      SUMMARY: `대상 ${collection.targets.length} / 제출 ${submissions.filter((s) => s.status !== "DRAFT").length}`,
+      CONTENT: submissions
+        .filter((s) => s.status !== "DRAFT")
+        .map((s) => `${s.submittedByName ?? "제출자"}: ${JSON.stringify(s.answers)}`)
+        .join("\n"),
+    });
+    if (customBuf) return customBuf;
+  }
+
   const zip = new JSZip();
 
   // OWPML 필수 규칙: mimetype은 반드시 첫 번째 엔트리이며 비압축(STORE)이어야 함

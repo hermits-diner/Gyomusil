@@ -23,7 +23,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const events = getUnifiedCalendarEvents(db);
   const departments = Array.from(
     new Set([
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const created: CalendarEvent = {
     id: `cal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     schoolId: db.school.id,
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   };
 
   db.calendarEvents.push(created);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ event: created }, { status: 201 });
 }
 
@@ -85,7 +85,7 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "삭제할 일정 ID가 필요합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const target = db.calendarEvents.find((e) => e.id === id);
   if (!target) {
     return NextResponse.json(
@@ -98,6 +98,6 @@ export async function DELETE(request: Request) {
   }
 
   db.calendarEvents = db.calendarEvents.filter((e) => e.id !== id);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ ok: true });
 }

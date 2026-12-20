@@ -23,7 +23,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const unitById = new Map(db.orgUnits.map((o) => [o.id, o]));
 
   const staff = db.users
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const created: ApprovalLineRule = {
     id: `apv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     schoolId: db.school.id,
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
   };
 
   db.approvalLines.push(created);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ approvalLine: created }, { status: 201 });
 }
 
@@ -96,11 +96,11 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "삭제할 ID가 필요합니다." }, { status: 400 });
 
-  const db = readDatabase();
+  const db = await readDatabase();
   const exists = db.approvalLines.some((a) => a.id === id);
   if (!exists) return NextResponse.json({ error: "결재선 규칙을 찾을 수 없습니다." }, { status: 404 });
 
   db.approvalLines = db.approvalLines.filter((a) => a.id !== id);
-  writeDatabase(db);
+  await writeDatabase(db);
   return NextResponse.json({ ok: true });
 }

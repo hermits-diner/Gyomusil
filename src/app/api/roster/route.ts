@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ensureOrgUnit, readDatabase, writeDatabase } from "@/lib/store/repository";
+import { appendAuditLog, ensureOrgUnit, readDatabase, writeDatabase } from "@/lib/store/repository";
 import type { StaffUser } from "@/types/domain";
 
 const upsertUserSchema = z.object({
@@ -24,7 +24,7 @@ const createOrgUnitSchema = z.object({
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
-  const db = readDatabase();
+  const db = await readDatabase();
   return NextResponse.json({
     school: db.school,
     orgUnits: db.orgUnits.sort((a, b) => a.sortOrder - b.sortOrder),
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const db = readDatabase();
+  const db = await readDatabase();
 
   if (body?.kind === "orgUnit") {
     const parsed = createOrgUnitSchema.safeParse(body);
@@ -48,7 +48,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "입력 오류" }, { status: 400 });
     }
     const created = ensureOrgUnit(db, parsed.data.type, parsed.data.name);
-    writeDatabase(db);
+    appendAuditLog(db, user, "ORG_UNIT_CREATED", "ORG_UNIT", created.name, `${created.type} 조직 추가`);
+    await writeDatabase(db);
     return NextResponse.json({ orgUnit: created });
   }
 
@@ -71,7 +72,8 @@ export async function POST(request: Request) {
     existing.orgUnitIds = Array.from(new Set(parsed.data.orgUnitIds));
     existing.extensionNumber = parsed.data.extensionNumber?.trim() || undefined;
     existing.dutyKeywords = (parsed.data.dutyKeywords ?? []).map((k) => k.trim()).filter(Boolean);
-    writeDatabase(db);
+    appendAuditLog(db, user, "ROSTER_USER_UPDATED", "USER", existing.name, `${existing.jobTitle} (${existing.role}) 정보 수정`);
+    await writeDatabase(db);
     return NextResponse.json({ user: existing });
   }
 
@@ -89,6 +91,7 @@ export async function POST(request: Request) {
     dutyKeywords: (parsed.data.dutyKeywords ?? []).map((k) => k.trim()).filter(Boolean),
   };
   db.users.push(created);
-  writeDatabase(db);
+  appendAuditLog(db, user, "ROSTER_USER_CREATED", "USER", created.name, `${created.email} (${created.role}) 신규 등록`);
+  await writeDatabase(db);
   return NextResponse.json({ user: created }, { status: 201 });
 }

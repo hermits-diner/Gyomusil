@@ -10,6 +10,7 @@ import type {
   SubmissionFile,
   SubmissionReview,
 } from "@/types/domain";
+import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createInitialSeedDatabase } from "./seed";
 import {
   createDefaultApprovalLines,
@@ -33,16 +34,30 @@ import {
   createDefaultExamSessions,
   createDefaultRegulations,
 } from "./stage3-seed";
+import {
+  createDefaultAcademicYearArchives,
+  createDefaultAuditLogs,
+  createDefaultNotificationConfig,
+  createDefaultSubstitutions,
+  createDefaultTimetableEntries,
+} from "./stage4-seed";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "gyomusil-db.json");
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+const DEFAULT_SCHOOL_ID = "school-hanbit-hs";
+const MAX_AUDIT_LOGS = 500;
 
 export function getStorageMode(): "supabase" | "local" {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return "supabase";
-  }
-  return "local";
+  return isSupabaseConfigured() ? "supabase" : "local";
+}
+
+function getStorageBucket(): string {
+  return process.env.SUPABASE_STORAGE_BUCKET || "gyomusil-files";
+}
+
+function getConfiguredSchoolId(): string {
+  return process.env.SCHOOL_ID || DEFAULT_SCHOOL_ID;
 }
 
 function ensureLocalStorage() {
@@ -58,14 +73,13 @@ function ensureLocalStorage() {
   }
 }
 
-export function readDatabase(): GyomusilDatabase {
-  ensureLocalStorage();
-  const raw = fs.readFileSync(DB_FILE, "utf8").replace(/^\uFEFF/, "");
-  const parsed = JSON.parse(raw) as Partial<GyomusilDatabase> &
-    Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">;
-
-  // 기존 로컬 DB 파일이 있어도 Stage 1 신규 필드들을 안전하게 보강(무중단 마이그레이션)
+export function hydrateDatabase(
+  raw: Partial<GyomusilDatabase> &
+    Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">
+): { db: GyomusilDatabase; mutated: boolean } {
+  const parsed = raw;
   let mutated = false;
+
   for (const u of parsed.users) {
     const preset = DEFAULT_USER_EXTENSIONS[u.id];
     if (u.extensionNumber === undefined && preset) {
@@ -83,6 +97,7 @@ export function readDatabase(): GyomusilDatabase {
     .filter((u) => u.isActive && u.orgUnitIds.includes("role-homeroom"))
     .map((u) => u.id);
 
+  // Stage 1
   if (!Array.isArray(parsed.notices)) {
     parsed.notices = createDefaultNotices(allUserIds, homeroomIds);
     mutated = true;
@@ -100,7 +115,7 @@ export function readDatabase(): GyomusilDatabase {
     mutated = true;
   }
 
-  // Stage 2 신규 컬렉션 무중단 자동 보강
+  // Stage 2
   if (!parsed.allowanceConfig) {
     parsed.allowanceConfig = createDefaultAllowanceConfig();
     mutated = true;
@@ -130,7 +145,7 @@ export function readDatabase(): GyomusilDatabase {
     mutated = true;
   }
 
-  // Stage 3 신규 컬렉션 무중단 자동 보강
+  // Stage 3
   if (!Array.isArray(parsed.examPlans)) {
     parsed.examPlans = createDefaultExamPlans();
     mutated = true;
@@ -152,36 +167,202 @@ export function readDatabase(): GyomusilDatabase {
     mutated = true;
   }
 
-  const hydrated = parsed as GyomusilDatabase;
-  if (mutated) {
-    writeDatabase(hydrated);
+  // Stage 4
+  if (!Array.isArray(parsed.timetableEntries)) {
+    parsed.timetableEntries = createDefaultTimetableEntries(parsed.users, parsed.school.id);
+    mutated = true;
   }
-  return hydrated;
+  if (!Array.isArray(parsed.substitutions)) {
+    parsed.substitutions = createDefaultSubstitutions(parsed.school.id);
+    mutated = true;
+  }
+  if (!parsed.notificationConfig) {
+    parsed.notificationConfig = createDefaultNotificationConfig();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.customHwpxTemplates)) {
+    parsed.customHwpxTemplates = [];
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.auditLogs)) {
+    parsed.auditLogs = createDefaultAuditLogs(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.academicYearArchives)) {
+    parsed.academicYearArchives = createDefaultAcademicYearArchives();
+    mutated = true;
+  }
+
+  return { db: parsed as GyomusilDatabase, mutated };
 }
 
-export function writeDatabase(db: GyomusilDatabase): void {
+export async function readDatabase(): Promise<GyomusilDatabase> {
+  if (getStorageMode() === "supabase") {
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) {
+      throw new Error("Supabase 클라이언트를 초기화할 수 없습니다.");
+    }
+    const schoolId = getConfiguredSchoolId();
+    const { data, error } = await supabase
+      .from("erp_school_state")
+      .select("state")
+      .eq("school_id", schoolId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Supabase DB 조회 실패: ${error.message}`);
+    }
+
+    if (!data?.state) {
+      const seed = createInitialSeedDatabase();
+      seed.school.id = schoolId;
+      await writeDatabase(seed);
+      return seed;
+    }
+
+    const { db, mutated } = hydrateDatabase(
+      data.state as Partial<GyomusilDatabase> &
+        Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">
+    );
+    if (mutated) {
+      await writeDatabase(db);
+    }
+    return db;
+  }
+
+  ensureLocalStorage();
+  const raw = fs.readFileSync(DB_FILE, "utf8").replace(/^\uFEFF/, "");
+  const parsed = JSON.parse(raw) as Partial<GyomusilDatabase> &
+    Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">;
+  const { db, mutated } = hydrateDatabase(parsed);
+  if (mutated) {
+    await writeDatabase(db);
+  }
+  return db;
+}
+
+export async function writeDatabase(db: GyomusilDatabase): Promise<void> {
+  if (getStorageMode() === "supabase") {
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) {
+      throw new Error("Supabase 클라이언트를 초기화할 수 없습니다.");
+    }
+    const { error } = await supabase.from("erp_school_state").upsert(
+      {
+        school_id: db.school.id,
+        state: db,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "school_id" }
+    );
+    if (error) {
+      throw new Error(`Supabase DB 저장 실패: ${error.message}`);
+    }
+    return;
+  }
+
   ensureLocalStorage();
   fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
 }
 
-export function getUploadAbsolutePath(storagePath: string): string {
-  ensureLocalStorage();
-  const safeName = path.basename(storagePath);
-  return path.join(UPLOADS_DIR, safeName);
+function normalizeRelativeStoragePath(storagePath: string): string {
+  const normalized = storagePath.replace(/\\/g, "/").replace(/^\/+/, "");
+  const segments = normalized.split("/").filter((s) => s && s !== "." && s !== "..");
+  return segments.join("/");
 }
 
-export function saveUploadedFile(
+export function getUploadAbsolutePath(storagePath: string): string {
+  ensureLocalStorage();
+  const safeRel = normalizeRelativeStoragePath(storagePath);
+  const fullPath = path.resolve(UPLOADS_DIR, safeRel);
+  const rootPath = path.resolve(UPLOADS_DIR);
+  if (!fullPath.startsWith(rootPath + path.sep) && fullPath !== rootPath) {
+    throw new Error("잘못된 파일 경로입니다.");
+  }
+  return fullPath;
+}
+
+export async function saveBinaryAsset(
+  fileBuffer: Buffer,
+  folder: string,
+  originalName: string,
+  mimeType = "application/octet-stream"
+): Promise<string> {
+  const ext = path.extname(originalName) || "";
+  const safeFolder = normalizeRelativeStoragePath(folder);
+  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+  const storagePath = safeFolder ? `${safeFolder}/${fileName}` : fileName;
+
+  if (getStorageMode() === "supabase") {
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) {
+      throw new Error("Supabase Storage 클라이언트를 초기화할 수 없습니다.");
+    }
+    const { error } = await supabase.storage
+      .from(getStorageBucket())
+      .upload(storagePath, fileBuffer, {
+        contentType: mimeType || "application/octet-stream",
+        upsert: true,
+      });
+    if (error) {
+      throw new Error(`Supabase Storage 업로드 실패: ${error.message}`);
+    }
+    return storagePath;
+  }
+
+  const fullPath = getUploadAbsolutePath(storagePath);
+  const dir = path.dirname(fullPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  fs.writeFileSync(fullPath, fileBuffer);
+  return storagePath;
+}
+
+export async function readBinaryAsset(storagePath: string): Promise<Buffer | null> {
+  const safeRel = normalizeRelativeStoragePath(storagePath);
+  if (!safeRel) return null;
+
+  if (getStorageMode() === "supabase") {
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) return null;
+    const { data, error } = await supabase.storage.from(getStorageBucket()).download(safeRel);
+    if (error || !data) return null;
+    const arr = await data.arrayBuffer();
+    return Buffer.from(arr);
+  }
+
+  const fullPath = getUploadAbsolutePath(safeRel);
+  if (!fs.existsSync(fullPath)) return null;
+  return fs.readFileSync(fullPath);
+}
+
+export async function deleteBinaryAsset(storagePath: string): Promise<void> {
+  const safeRel = normalizeRelativeStoragePath(storagePath);
+  if (!safeRel) return;
+
+  if (getStorageMode() === "supabase") {
+    const supabase = createSupabaseAdminClient();
+    if (!supabase) return;
+    await supabase.storage.from(getStorageBucket()).remove([safeRel]);
+    return;
+  }
+
+  const fullPath = getUploadAbsolutePath(safeRel);
+  if (fs.existsSync(fullPath)) {
+    fs.unlinkSync(fullPath);
+  }
+}
+
+export async function saveUploadedFile(
   fileBuffer: Buffer,
   originalName: string,
   mimeType: string,
   submissionId: string,
   fieldKey: string
-): SubmissionFile {
-  ensureLocalStorage();
+): Promise<SubmissionFile> {
   const id = `file-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const ext = path.extname(originalName) || "";
-  const storagePath = `${id}${ext}`;
-  fs.writeFileSync(path.join(UPLOADS_DIR, storagePath), fileBuffer);
+  const storagePath = await saveBinaryAsset(fileBuffer, "submissions", originalName, mimeType);
   return {
     id,
     submissionId,
@@ -194,10 +375,36 @@ export function saveUploadedFile(
   };
 }
 
-export function readUploadedFileBuffer(storagePath: string): Buffer | null {
-  const fullPath = getUploadAbsolutePath(storagePath);
-  if (!fs.existsSync(fullPath)) return null;
-  return fs.readFileSync(fullPath);
+export async function readUploadedFileBuffer(storagePath: string): Promise<Buffer | null> {
+  return readBinaryAsset(storagePath);
+}
+
+export function appendAuditLog(
+  db: GyomusilDatabase,
+  actor: Pick<StaffUser, "id" | "name" | "role">,
+  action: string,
+  targetType: string,
+  targetLabel: string,
+  detail: string
+): void {
+  if (!Array.isArray(db.auditLogs)) {
+    db.auditLogs = [];
+  }
+  db.auditLogs.unshift({
+    id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    schoolId: db.school.id,
+    actorId: actor.id,
+    actorName: actor.name,
+    actorRole: actor.role,
+    action,
+    targetType,
+    targetLabel,
+    detail,
+    createdAt: new Date().toISOString(),
+  });
+  if (db.auditLogs.length > MAX_AUDIT_LOGS) {
+    db.auditLogs = db.auditLogs.slice(0, MAX_AUDIT_LOGS);
+  }
 }
 
 export function findUserById(db: GyomusilDatabase, userId: string): StaffUser | undefined {

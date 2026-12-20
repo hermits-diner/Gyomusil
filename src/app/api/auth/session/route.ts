@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { findUserByEmail, findUserById, getStorageMode, readDatabase } from "@/lib/store/repository";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET() {
-  const db = readDatabase();
+  const db = await readDatabase();
   const user = await getCurrentUser();
   return NextResponse.json({
     mode: getStorageMode(),
@@ -26,7 +27,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { userId?: string; email?: string };
-  const db = readDatabase();
+  const db = await readDatabase();
 
   const targetUser = body.userId
     ? findUserById(db, body.userId)
@@ -52,6 +53,10 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
+  if (getStorageMode() === "supabase") {
+    const supabase = await createSupabaseServerClient();
+    await supabase?.auth.signOut();
+  }
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE_NAME, "__logged_out__", {
     httpOnly: true,
