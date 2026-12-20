@@ -27,6 +27,12 @@ import {
   createDefaultSupervisionSlots,
   createDefaultSupervisionSwaps,
 } from "./stage2-seed";
+import {
+  createDefaultExamManualExclusions,
+  createDefaultExamPlans,
+  createDefaultExamSessions,
+  createDefaultRegulations,
+} from "./stage3-seed";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "gyomusil-db.json");
@@ -121,6 +127,28 @@ export function readDatabase(): GyomusilDatabase {
   }
   if (!Array.isArray(parsed.roomReservations)) {
     parsed.roomReservations = createDefaultRoomReservations();
+    mutated = true;
+  }
+
+  // Stage 3 신규 컬렉션 무중단 자동 보강
+  if (!Array.isArray(parsed.examPlans)) {
+    parsed.examPlans = createDefaultExamPlans();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.examSessions)) {
+    parsed.examSessions = createDefaultExamSessions();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.examManualExclusions)) {
+    parsed.examManualExclusions = createDefaultExamManualExclusions();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.examResults)) {
+    parsed.examResults = [];
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.regulations)) {
+    parsed.regulations = createDefaultRegulations();
     mutated = true;
   }
 

@@ -16,6 +16,12 @@ import {
   createDefaultSupervisionSlots,
   createDefaultSupervisionSwaps,
 } from "./stage2-seed";
+import {
+  createDefaultExamManualExclusions,
+  createDefaultExamPlans,
+  createDefaultExamSessions,
+  createDefaultRegulations,
+} from "./stage3-seed";
 
 const SCHOOL_ID = "school-hanbit-hs";
 
@@ -723,5 +729,10 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
     supervisionSwaps: createDefaultSupervisionSwaps(),
     specialRooms: createDefaultSpecialRooms(),
     roomReservations: createDefaultRoomReservations(),
+    examPlans: createDefaultExamPlans(),
+    examSessions: createDefaultExamSessions(),
+    examManualExclusions: createDefaultExamManualExclusions(),
+    examResults: [],
+    regulations: createDefaultRegulations(),
   };
 }

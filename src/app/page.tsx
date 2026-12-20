@@ -2,11 +2,13 @@ import Link from "next/link";
 import {
   AddressBook,
   ArrowRight,
+  BookOpenText,
   CalendarBlank,
   CheckCircle,
   Clock,
   Coins,
   DoorOpen,
+  Exam,
   FilePlus,
   Megaphone,
   MoonStars,
@@ -431,6 +433,41 @@ export default async function HomePage() {
             <div className="text-[12px] text-[#787774]">
               교시별 2D 그리드 · 중복 예약 원천 차단
             </div>
+          </Link>
+        </section>
+
+        {/* Stage 3 Advanced ERP 2-Column Strip */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
+            href="/exams"
+            className="flat-card flat-card-interactive p-5 flex items-center justify-between gap-4"
+          >
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#111111]">
+                <Exam size={16} weight="bold" />
+                <span>정기고사 통합 운영 (감독배정 · 이동시험실)</span>
+              </div>
+              <div className="text-[12.5px] text-[#787774]">
+                시험실 {db.examSessions.length}개 · 제외 응답 자동 연동 · 책걸상 보충표 · 엑셀/HWPX
+              </div>
+            </div>
+            <ArrowRight size={16} weight="bold" className="text-[#787774] shrink-0" />
+          </Link>
+
+          <Link
+            href="/regulations"
+            className="flat-card flat-card-interactive p-5 flex items-center justify-between gap-4"
+          >
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#111111]">
+                <BookOpenText size={16} weight="bold" />
+                <span>우리 학교 규정 · 지침 검색 비서</span>
+              </div>
+              <div className="text-[12.5px] text-[#787774]">
+                등록 조항 {db.regulations.length}건 · 근거 조항 인용 검색 · HWPX/TXT 자동 임포트
+              </div>
+            </div>
+            <ArrowRight size={16} weight="bold" className="text-[#787774] shrink-0" />
           </Link>
         </section>
 

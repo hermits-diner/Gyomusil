@@ -337,6 +337,124 @@ export interface RoomReservation {
   createdAt: string;
 }
 
+// --- Stage 3 Advanced ERP Modules ---
+
+export type ExamRoomType = "HOMEROOM" | "MOVING_ELECTIVE" | "SELF_STUDY";
+
+export interface ExamPlan {
+  id: string;
+  schoolId: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  proctorsPerRoom: 1 | 2;
+  hallwayProctorsPerSlot: number;
+  linkedExclusionCollectionId?: string;
+}
+
+export interface ExamSessionSlot {
+  id: string;
+  examPlanId: string;
+  date: string; // YYYY-MM-DD
+  period: number; // 1~4교시
+  grade: string;
+  roomName: string;
+  roomType: ExamRoomType;
+  subjectName: string;
+  subjectDept: string;
+  homeroomClass?: string;
+  examineeCount: number;
+  roomDeskCapacity: number;
+}
+
+export interface ExamManualExclusion {
+  id: string;
+  examPlanId: string;
+  teacherId: string;
+  teacherName: string;
+  date: string; // YYYY-MM-DD
+  periods: number[];
+  reason: string;
+}
+
+export interface ExamProctorAssignment {
+  slotId: string;
+  date: string;
+  period: number;
+  grade: string;
+  roomName: string;
+  roomType: ExamRoomType;
+  subjectName: string;
+  primaryProctorId?: string;
+  primaryProctorName?: string;
+  secondaryProctorId?: string;
+  secondaryProctorName?: string;
+  warnings: string[];
+}
+
+export interface ExamHallwayAssignment {
+  date: string;
+  period: number;
+  proctorId: string;
+  proctorName: string;
+  zone: string;
+}
+
+export interface ExamFairnessRow {
+  teacherId: string;
+  teacherName: string;
+  mainCount: number;
+  subCount: number;
+  selfStudyCount: number;
+  hallwayCount: number;
+  totalCount: number;
+}
+
+export interface ExamDeskTransferRow {
+  slotId: string;
+  date: string;
+  period: number;
+  roomName: string;
+  roomType: ExamRoomType;
+  subjectName: string;
+  examineeCount: number;
+  roomDeskCapacity: number;
+  deltaDesks: number;
+  actionNote: string;
+}
+
+export interface ExamScheduleResult {
+  examPlanId: string;
+  generatedAt: string;
+  assignments: ExamProctorAssignment[];
+  hallwayAssignments: ExamHallwayAssignment[];
+  fairness: ExamFairnessRow[];
+  deskTransferPlan: ExamDeskTransferRow[];
+  syncedExclusionsCount: number;
+  unassignedWarnings: string[];
+}
+
+export type RegulationCategory =
+  | "학업성적관리규정"
+  | "출결·복무규정"
+  | "생활기록부기재요령"
+  | "학교생활규정"
+  | "예산·행정지침";
+
+export interface RegulationArticle {
+  id: string;
+  schoolId: string;
+  category: RegulationCategory;
+  docTitle: string;
+  articleNo: string;
+  title: string;
+  content: string;
+  keywords: string[];
+  effectiveDate: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface GyomusilDatabase {
   school: School;
   orgUnits: OrgUnit[];
@@ -354,4 +472,9 @@ export interface GyomusilDatabase {
   supervisionSwaps: SupervisionSwapRequest[];
   specialRooms: SpecialRoom[];
   roomReservations: RoomReservation[];
+  examPlans: ExamPlan[];
+  examSessions: ExamSessionSlot[];
+  examManualExclusions: ExamManualExclusion[];
+  examResults: ExamScheduleResult[];
+  regulations: RegulationArticle[];
 }

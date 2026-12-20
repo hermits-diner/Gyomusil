@@ -5,11 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   AddressBook,
+  BookOpenText,
   Buildings,
   CalendarBlank,
   ClipboardText,
   Coins,
   DoorOpen,
+  Exam,
   FilePlus,
   House,
   Megaphone,
@@ -53,6 +55,8 @@ export function AppShell({
     { href: "/allowances", label: "수당 중복 검증", icon: Coins },
     { href: "/supervision", label: "야자 · 급식 감독표", icon: MoonStars, badge: pendingSwapCount > 0 ? pendingSwapCount : undefined },
     { href: "/rooms", label: "특별실 · 기자재 예약", icon: DoorOpen },
+    { href: "/exams", label: "정기고사 통합 운영", icon: Exam },
+    { href: "/regulations", label: "규정 · 지침 검색 비서", icon: BookOpenText },
     { href: "/templates", label: "표준 템플릿 7종", icon: SquaresFour },
     { href: "/collections/new", label: "새 취합 만들기", icon: FilePlus },
     { href: "/admin/roster", label: "교직원·조직 관리", icon: UsersThree, adminOnly: true },
@@ -155,6 +159,12 @@ export function AppShell({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[#111111] font-medium">수당검증·감독·예약</span>
+                <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EDF3EC] text-[#346538]">
+                  ACTIVE
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#111111] font-medium">정기고사·규정 비서</span>
                 <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EDF3EC] text-[#346538]">
                   ACTIVE
                 </span>
