@@ -8,9 +8,12 @@ import {
   Buildings,
   CalendarBlank,
   ClipboardText,
+  Coins,
+  DoorOpen,
   FilePlus,
   House,
   Megaphone,
+  MoonStars,
   SignOut,
   SquaresFour,
   UsersThree,
@@ -24,6 +27,7 @@ interface AppShellProps {
   availableUsers: { id: string; name: string; email: string; jobTitle: string; role: string }[];
   pendingCount?: number;
   unackedNoticeCount?: number;
+  pendingSwapCount?: number;
   children: React.ReactNode;
 }
 
@@ -34,6 +38,7 @@ export function AppShell({
   availableUsers,
   pendingCount = 0,
   unackedNoticeCount = 0,
+  pendingSwapCount = 0,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -45,6 +50,9 @@ export function AppShell({
     { href: "/board", label: "공지 · 조·종례 안내", icon: Megaphone, badge: unackedNoticeCount > 0 ? unackedNoticeCount : undefined },
     { href: "/calendar", label: "통합 학사 캘린더", icon: CalendarBlank },
     { href: "/directory", label: "내선 · 결재선 검색", icon: AddressBook },
+    { href: "/allowances", label: "수당 중복 검증", icon: Coins },
+    { href: "/supervision", label: "야자 · 급식 감독표", icon: MoonStars, badge: pendingSwapCount > 0 ? pendingSwapCount : undefined },
+    { href: "/rooms", label: "특별실 · 기자재 예약", icon: DoorOpen },
     { href: "/templates", label: "표준 템플릿 7종", icon: SquaresFour },
     { href: "/collections/new", label: "새 취합 만들기", icon: FilePlus },
     { href: "/admin/roster", label: "교직원·조직 관리", icon: UsersThree, adminOnly: true },
@@ -145,9 +153,11 @@ export function AppShell({
                   ACTIVE
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[#787774]">
-                <span>2차 수당검증·야자감독</span>
-                <span className="font-mono-meta text-[10px]">NEXT</span>
+              <div className="flex items-center justify-between">
+                <span className="text-[#111111] font-medium">수당검증·감독·예약</span>
+                <span className="font-mono-meta text-[10px] px-1.5 py-0.5 rounded-full bg-[#EDF3EC] text-[#346538]">
+                  ACTIVE
+                </span>
               </div>
             </div>
           </div>

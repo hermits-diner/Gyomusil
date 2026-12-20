@@ -18,6 +18,15 @@ import {
   createDefaultStudentBriefings,
   DEFAULT_USER_EXTENSIONS,
 } from "./staffroom-seed";
+import {
+  createDefaultAllowanceActivities,
+  createDefaultAllowanceConfig,
+  createDefaultRoomReservations,
+  createDefaultSpecialRooms,
+  createDefaultStaffLeaves,
+  createDefaultSupervisionSlots,
+  createDefaultSupervisionSwaps,
+} from "./stage2-seed";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "gyomusil-db.json");
@@ -45,7 +54,7 @@ function ensureLocalStorage() {
 
 export function readDatabase(): GyomusilDatabase {
   ensureLocalStorage();
-  const raw = fs.readFileSync(DB_FILE, "utf8");
+  const raw = fs.readFileSync(DB_FILE, "utf8").replace(/^\uFEFF/, "");
   const parsed = JSON.parse(raw) as Partial<GyomusilDatabase> &
     Pick<GyomusilDatabase, "school" | "orgUnits" | "users" | "collections" | "submissions">;
 
@@ -82,6 +91,36 @@ export function readDatabase(): GyomusilDatabase {
   }
   if (!Array.isArray(parsed.calendarEvents)) {
     parsed.calendarEvents = createDefaultCalendarEvents();
+    mutated = true;
+  }
+
+  // Stage 2 신규 컬렉션 무중단 자동 보강
+  if (!parsed.allowanceConfig) {
+    parsed.allowanceConfig = createDefaultAllowanceConfig();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.allowanceActivities)) {
+    parsed.allowanceActivities = createDefaultAllowanceActivities();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.staffLeaves)) {
+    parsed.staffLeaves = createDefaultStaffLeaves();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.supervisionSlots)) {
+    parsed.supervisionSlots = createDefaultSupervisionSlots();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.supervisionSwaps)) {
+    parsed.supervisionSwaps = createDefaultSupervisionSwaps();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.specialRooms)) {
+    parsed.specialRooms = createDefaultSpecialRooms();
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.roomReservations)) {
+    parsed.roomReservations = createDefaultRoomReservations();
     mutated = true;
   }
 

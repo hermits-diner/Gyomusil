@@ -8,7 +8,7 @@ import { STANDARD_TEMPLATES } from "@/lib/templates/standard-templates";
 export const dynamic = "force-dynamic";
 
 export default async function TemplatesPage() {
-  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } = await getShellContext();
+  const { db, user, mode, pendingCount, unackedNoticeCount, pendingSwapCount, availableUsers } = await getShellContext();
 
   return (
     <AppShell
@@ -18,6 +18,7 @@ export default async function TemplatesPage() {
       availableUsers={availableUsers}
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
+      pendingSwapCount={pendingSwapCount}
     >
       <div className="space-y-8">
         <header className="pb-6 border-b border-[#EAEAEA] space-y-2">

@@ -7,6 +7,15 @@ import {
   createDefaultStudentBriefings,
   DEFAULT_USER_EXTENSIONS,
 } from "./staffroom-seed";
+import {
+  createDefaultAllowanceActivities,
+  createDefaultAllowanceConfig,
+  createDefaultRoomReservations,
+  createDefaultSpecialRooms,
+  createDefaultStaffLeaves,
+  createDefaultSupervisionSlots,
+  createDefaultSupervisionSwaps,
+} from "./stage2-seed";
 
 const SCHOOL_ID = "school-hanbit-hs";
 
@@ -707,5 +716,12 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
     studentBriefings: createDefaultStudentBriefings(),
     approvalLines: createDefaultApprovalLines(),
     calendarEvents: createDefaultCalendarEvents(),
+    allowanceConfig: createDefaultAllowanceConfig(),
+    allowanceActivities: createDefaultAllowanceActivities(),
+    staffLeaves: createDefaultStaffLeaves(),
+    supervisionSlots: createDefaultSupervisionSlots(),
+    supervisionSwaps: createDefaultSupervisionSwaps(),
+    specialRooms: createDefaultSpecialRooms(),
+    roomReservations: createDefaultRoomReservations(),
   };
 }

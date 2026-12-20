@@ -5,7 +5,7 @@ import { getShellContext } from "@/lib/layout/shell-data";
 export const dynamic = "force-dynamic";
 
 export default async function CalendarPage() {
-  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } =
+  const { db, user, mode, pendingCount, unackedNoticeCount, pendingSwapCount, availableUsers } =
     await getShellContext();
 
   return (
@@ -16,6 +16,7 @@ export default async function CalendarPage() {
       availableUsers={availableUsers}
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
+      pendingSwapCount={pendingSwapCount}
     >
       <SchoolCalendarWorkspace />
     </AppShell>

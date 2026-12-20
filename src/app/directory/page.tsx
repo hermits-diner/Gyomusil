@@ -9,7 +9,7 @@ export default async function DirectoryPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } =
+  const { db, user, mode, pendingCount, unackedNoticeCount, pendingSwapCount, availableUsers } =
     await getShellContext();
   const params = await searchParams;
   const initialTab = params.tab === "approval" ? "approval" : "staff";
@@ -22,6 +22,7 @@ export default async function DirectoryPage({
       availableUsers={availableUsers}
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
+      pendingSwapCount={pendingSwapCount}
     >
       <DirectoryWorkspace isAdmin={user.role === "ADMIN"} initialTab={initialTab} />
     </AppShell>

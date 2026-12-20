@@ -245,6 +245,98 @@ export interface CalendarEvent {
   createdAt: string;
 }
 
+// --- Stage 2 Core Operational Modules ---
+
+export type AllowanceCategory = "보결수당" | "교과보충" | "최성보" | "방과후";
+
+export type LeaveKind = "출장" | "연가" | "병가" | "조퇴/외출" | "연수/전학공" | "초과근무";
+
+export interface AllowanceConfig {
+  minMinutesPerHour: number;
+  hourlyRates: Record<AllowanceCategory, number>;
+}
+
+export interface AllowanceActivity {
+  id: string;
+  schoolId: string;
+  teacherId?: string;
+  teacherName: string;
+  category: AllowanceCategory;
+  programName: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM
+  note?: string;
+}
+
+export interface StaffLeaveRecord {
+  id: string;
+  schoolId: string;
+  teacherId?: string;
+  teacherName: string;
+  kind: LeaveKind;
+  title: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM
+}
+
+export type SupervisionType = "야간자율학습" | "급식지도" | "공강지도";
+
+export interface SupervisionSlot {
+  id: string;
+  schoolId: string;
+  type: SupervisionType;
+  date: string; // YYYY-MM-DD
+  periodLabel: string;
+  location: string;
+  teacherId: string;
+  teacherName: string;
+  isHolidayEve: boolean;
+  note?: string;
+}
+
+export interface SupervisionSwapRequest {
+  id: string;
+  schoolId: string;
+  slotId: string;
+  targetSlotId?: string;
+  fromTeacherId: string;
+  fromTeacherName: string;
+  toTeacherId: string;
+  toTeacherName: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  resolvedAt?: string;
+}
+
+export type RoomCategory = "특별실" | "교과교실" | "공용기자재";
+
+export interface SpecialRoom {
+  id: string;
+  schoolId: string;
+  name: string;
+  category: RoomCategory;
+  location: string;
+  capacity: number;
+  managerName: string;
+  note?: string;
+}
+
+export interface RoomReservation {
+  id: string;
+  schoolId: string;
+  roomId: string;
+  date: string; // YYYY-MM-DD
+  period: number; // 1~7교시, 8=방과후
+  teacherId: string;
+  teacherName: string;
+  deptOrClass: string;
+  purpose: string;
+  createdAt: string;
+}
+
 export interface GyomusilDatabase {
   school: School;
   orgUnits: OrgUnit[];
@@ -255,4 +347,11 @@ export interface GyomusilDatabase {
   studentBriefings: StudentBriefing[];
   approvalLines: ApprovalLineRule[];
   calendarEvents: CalendarEvent[];
+  allowanceConfig: AllowanceConfig;
+  allowanceActivities: AllowanceActivity[];
+  staffLeaves: StaffLeaveRecord[];
+  supervisionSlots: SupervisionSlot[];
+  supervisionSwaps: SupervisionSwapRequest[];
+  specialRooms: SpecialRoom[];
+  roomReservations: RoomReservation[];
 }

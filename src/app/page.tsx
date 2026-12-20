@@ -5,8 +5,11 @@ import {
   CalendarBlank,
   CheckCircle,
   Clock,
+  Coins,
+  DoorOpen,
   FilePlus,
   Megaphone,
+  MoonStars,
   SquaresFour,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
@@ -16,6 +19,7 @@ import {
   SubmissionStatusBadge,
   VisibilityBadge,
 } from "@/components/ui/StatusBadge";
+import { verifyAllowances } from "@/lib/allowances/verifier";
 import { getUnifiedCalendarEvents } from "@/lib/calendar/aggregate";
 import { getShellContext } from "@/lib/layout/shell-data";
 import { STANDARD_TEMPLATES } from "@/lib/templates/standard-templates";
@@ -25,8 +29,15 @@ import type { SubmissionStatus } from "@/types/domain";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } =
-    await getShellContext();
+  const {
+    db,
+    user,
+    mode,
+    pendingCount,
+    unackedNoticeCount,
+    pendingSwapCount,
+    availableUsers,
+  } = await getShellContext();
 
   const unitById = new Map(db.orgUnits.map((o) => [o.id, o]));
   const myTags = user.orgUnitIds
@@ -103,6 +114,11 @@ export default async function HomePage() {
   const unifiedEvents = getUnifiedCalendarEvents(db);
   const upcomingEvents = unifiedEvents.slice(0, 5);
   const weeklySyncedCount = unifiedEvents.filter((e) => e.source === "WEEKLY_PLAN").length;
+  const allowanceResult = verifyAllowances(
+    db.allowanceActivities,
+    db.staffLeaves,
+    db.allowanceConfig
+  );
 
   return (
     <AppShell
@@ -112,6 +128,7 @@ export default async function HomePage() {
       availableUsers={availableUsers}
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
+      pendingSwapCount={pendingSwapCount}
     >
       <div className="space-y-10">
         {/* Header */}
@@ -334,6 +351,87 @@ export default async function HomePage() {
               주간업무 추진계획에 입력한 일정이 이곳과 통합 캘린더에 자동 반영됩니다.
             </div>
           </div>
+        </section>
+
+        {/* Stage 2 Operational Modules 3-Column Strip */}
+        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Link
+            href="/allowances"
+            className="flat-card flat-card-interactive p-5 space-y-2 block"
+          >
+            <div className="flex items-center justify-between text-[12px] text-[#787774]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <Coins size={15} weight="bold" />
+                수당 복무 중복 검증
+              </span>
+              <span
+                className="font-mono-meta text-[10.5px] px-2 py-0.5 rounded-full"
+                style={
+                  allowanceResult.totals.blockedCount > 0
+                    ? { backgroundColor: "#FDEBEC", color: "#9F2F2D" }
+                    : { backgroundColor: "#EDF3EC", color: "#346538" }
+                }
+              >
+                주의 {allowanceResult.totals.blockedCount}건
+              </span>
+            </div>
+            <div className="font-mono-meta text-[19px] font-medium text-[#111111]">
+              {allowanceResult.totals.totalPayableAmount.toLocaleString("ko-KR")}
+              <span className="text-[12px] font-normal text-[#787774] ml-1">원 예정</span>
+            </div>
+            <div className="text-[12px] text-[#787774]">
+              전체 {allowanceResult.totals.totalActivities}건 자동 대조 · 정산 엑셀
+            </div>
+          </Link>
+
+          <Link
+            href="/supervision"
+            className="flat-card flat-card-interactive p-5 space-y-2 block"
+          >
+            <div className="flex items-center justify-between text-[12px] text-[#787774]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <MoonStars size={15} weight="bold" />
+                야자 · 급식 · 공강 감독
+              </span>
+              {pendingSwapCount > 0 && (
+                <span
+                  className="font-mono-meta text-[10.5px] px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: "#FBF3DB", color: "#956400" }}
+                >
+                  교체대기 {pendingSwapCount}건
+                </span>
+              )}
+            </div>
+            <div className="font-mono-meta text-[19px] font-medium text-[#111111]">
+              {db.supervisionSlots.length}
+              <span className="text-[12px] font-normal text-[#787774] ml-1">개 슬롯</span>
+            </div>
+            <div className="text-[12px] text-[#787774]">
+              평일 vs 금/휴일전날 형평성 집계 · 맞교환
+            </div>
+          </Link>
+
+          <Link
+            href="/rooms"
+            className="flat-card flat-card-interactive p-5 space-y-2 block"
+          >
+            <div className="flex items-center justify-between text-[12px] text-[#787774]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                <DoorOpen size={15} weight="bold" />
+                특별실 · 기자재 예약
+              </span>
+              <span className="font-mono-meta text-[10.5px] px-2 py-0.5 rounded-full bg-[#E1F3FE] text-[#1F6C9F]">
+                {db.specialRooms.length}개 공간
+              </span>
+            </div>
+            <div className="font-mono-meta text-[19px] font-medium text-[#111111]">
+              {db.roomReservations.length}
+              <span className="text-[12px] font-normal text-[#787774] ml-1">건 예약</span>
+            </div>
+            <div className="text-[12px] text-[#787774]">
+              교시별 2D 그리드 · 중복 예약 원천 차단
+            </div>
+          </Link>
         </section>
 
         {/* Action Needed Inbox */}

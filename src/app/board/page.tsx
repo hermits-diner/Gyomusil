@@ -9,7 +9,7 @@ export default async function BoardPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const { db, user, mode, pendingCount, unackedNoticeCount, availableUsers } =
+  const { db, user, mode, pendingCount, unackedNoticeCount, pendingSwapCount, availableUsers } =
     await getShellContext();
   const params = await searchParams;
   const initialTab = params.tab === "briefings" ? "briefings" : "notices";
@@ -22,6 +22,7 @@ export default async function BoardPage({
       availableUsers={availableUsers}
       pendingCount={pendingCount}
       unackedNoticeCount={unackedNoticeCount}
+      pendingSwapCount={pendingSwapCount}
     >
       <StaffBoardWorkspace initialTab={initialTab} />
     </AppShell>

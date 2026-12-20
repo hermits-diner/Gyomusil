@@ -33,12 +33,19 @@ export async function getShellContext() {
       !n.acks.some((a) => a.userId === user.id)
   ).length;
 
+  const pendingSwapCount = db.supervisionSwaps.filter(
+    (sw) =>
+      sw.status === "PENDING" &&
+      (sw.toTeacherId === user.id || user.role === "ADMIN" || user.role === "MANAGER")
+  ).length;
+
   return {
     db,
     user,
     mode,
     pendingCount,
     unackedNoticeCount,
+    pendingSwapCount,
     availableUsers:
       mode === "local"
         ? db.users
