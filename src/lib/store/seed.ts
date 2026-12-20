@@ -29,6 +29,14 @@ import {
   createDefaultSubstitutions,
   createDefaultTimetableEntries,
 } from "./stage4-seed";
+import {
+  createDefaultClubPrograms,
+  createDefaultCreditSupportPrograms,
+  createDefaultFieldTrips,
+  createDefaultHandbookTasks,
+  createDefaultHandoverNotes,
+  createDefaultRecordProgressItems,
+} from "./stage5-seed";
 
 const SCHOOL_ID = "school-hanbit-hs";
 
@@ -747,5 +755,11 @@ export function createInitialSeedDatabase(): GyomusilDatabase {
     customHwpxTemplates: [],
     auditLogs: createDefaultAuditLogs(SCHOOL_ID),
     academicYearArchives: createDefaultAcademicYearArchives(),
+    recordProgressItems: createDefaultRecordProgressItems(SCHOOL_ID),
+    creditSupportPrograms: createDefaultCreditSupportPrograms(SCHOOL_ID),
+    handbookTasks: createDefaultHandbookTasks(SCHOOL_ID),
+    handoverNotes: createDefaultHandoverNotes(SCHOOL_ID),
+    clubPrograms: createDefaultClubPrograms(SCHOOL_ID),
+    fieldTrips: createDefaultFieldTrips(SCHOOL_ID),
   };
 }

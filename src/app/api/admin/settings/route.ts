@@ -66,6 +66,7 @@ export async function GET() {
       resendConfigured: Boolean(process.env.RESEND_API_KEY),
       cronSecretConfigured: Boolean(process.env.CRON_SECRET),
       webhookEnvConfigured: Boolean(process.env.SCHOOL_WEBHOOK_URL),
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
       appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
     },
     notificationConfig: db.notificationConfig,
@@ -87,6 +88,12 @@ export async function GET() {
       regulations: db.regulations.length,
       timetableEntries: db.timetableEntries.length,
       substitutions: db.substitutions.length,
+      recordProgressItems: db.recordProgressItems.length,
+      creditSupportPrograms: db.creditSupportPrograms.length,
+      handbookTasks: db.handbookTasks.length,
+      handoverNotes: db.handoverNotes.length,
+      clubPrograms: db.clubPrograms.length,
+      fieldTrips: db.fieldTrips.length,
     },
   });
 }
@@ -285,6 +292,15 @@ export async function POST(request: Request) {
     db.allowanceActivities = [];
     db.staffLeaves = [];
     db.calendarEvents = [];
+    db.recordProgressItems = [];
+    db.creditSupportPrograms = [];
+    db.clubPrograms = [];
+    db.fieldTrips = [];
+    for (const t of db.handbookTasks) {
+      t.completed = false;
+      t.completedBy = undefined;
+      t.completedAt = undefined;
+    }
 
     if (body.resetHomerooms) {
       const classUnitIds = new Set(db.orgUnits.filter((o) => o.type === "CLASS").map((o) => o.id));
@@ -333,6 +349,10 @@ export async function POST(request: Request) {
     db.examManualExclusions = [];
     db.examResults = [];
     db.substitutions = [];
+    db.recordProgressItems = [];
+    db.creditSupportPrograms = [];
+    db.clubPrograms = [];
+    db.fieldTrips = [];
 
     appendAuditLog(
       db,

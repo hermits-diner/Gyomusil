@@ -43,6 +43,15 @@ export async function getShellContext() {
     (sub) => sub.status === "OPEN" || sub.status === "REQUESTED"
   ).length;
 
+  const pendingRecordCheckCount = db.recordProgressItems.filter(
+    (it) => it.status === "READY_FOR_CHECK" || it.status === "NEEDS_FIX"
+  ).length;
+
+  const atRiskCreditCount = db.creditSupportPrograms.filter((p) => {
+    const done = p.sessions.filter((s) => s.status === "DONE").length;
+    return p.status !== "COMPLETED" && done < p.requiredHours;
+  }).length;
+
   return {
     db,
     user,
@@ -51,6 +60,8 @@ export async function getShellContext() {
     unackedNoticeCount,
     pendingSwapCount,
     openSubstitutionCount,
+    pendingRecordCheckCount,
+    atRiskCreditCount,
     availableUsers:
       mode === "local"
         ? db.users

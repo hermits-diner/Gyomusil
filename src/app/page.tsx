@@ -3,17 +3,22 @@ import {
   AddressBook,
   ArrowRight,
   ArrowsLeftRight,
+  BookBookmark,
   BookOpenText,
+  Bus,
   CalendarBlank,
   CheckCircle,
+  CheckSquareOffset,
   Clock,
   Coins,
   DoorOpen,
   Exam,
   FilePlus,
   GearSix,
+  GraduationCap,
   Megaphone,
   MoonStars,
+  Sparkle,
   SquaresFour,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
@@ -41,6 +46,8 @@ export default async function HomePage() {
     unackedNoticeCount,
     pendingSwapCount,
     openSubstitutionCount,
+    pendingRecordCheckCount,
+    atRiskCreditCount,
     availableUsers,
   } = await getShellContext();
 
@@ -135,6 +142,8 @@ export default async function HomePage() {
       unackedNoticeCount={unackedNoticeCount}
       pendingSwapCount={pendingSwapCount}
       openSubstitutionCount={openSubstitutionCount}
+      pendingRecordCheckCount={pendingRecordCheckCount}
+      atRiskCreditCount={atRiskCreditCount}
     >
       <div className="space-y-10">
         {/* Header */}
@@ -357,6 +366,60 @@ export default async function HomePage() {
               주간업무 추진계획에 입력한 일정이 이곳과 통합 캘린더에 자동 반영됩니다.
             </div>
           </div>
+        </section>
+
+        {/* Stage 5 Academic Affairs & AI Suite */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <Link href="/records" className="flat-card flat-card-interactive p-4 space-y-1.5 block">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111]">
+              <CheckSquareOffset size={15} weight="bold" />
+              생기부 마감 · 검사기
+            </div>
+            <div className="font-mono-meta text-[12px] text-[#5C5B58]">
+              점검대기 {pendingRecordCheckCount}건
+            </div>
+            <div className="text-[11.5px] text-[#787774]">NEIS 바이트 · 금지어 검사</div>
+          </Link>
+          <Link href="/credit-support" className="flat-card flat-card-interactive p-4 space-y-1.5 block">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111]">
+              <GraduationCap size={15} weight="bold" />
+              고교학점제 최성보
+            </div>
+            <div className="font-mono-meta text-[12px] text-[#5C5B58]">
+              운영 {db.creditSupportPrograms.length}개 반
+            </div>
+            <div className="text-[11.5px] text-[#787774]">시수 관리 · 수당 자동연동</div>
+          </Link>
+          <Link href="/activities" className="flat-card flat-card-interactive p-4 space-y-1.5 block">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111]">
+              <Bus size={15} weight="bold" />
+              창체 · 현장체험학습
+            </div>
+            <div className="font-mono-meta text-[12px] text-[#5C5B58]">
+              체험 {db.fieldTrips.length}건 · 동아리 {db.clubPrograms.length}개
+            </div>
+            <div className="text-[11.5px] text-[#787774]">배차 · 안전 점검 · HWPX</div>
+          </Link>
+          <Link href="/assistant" className="flat-card flat-card-interactive p-4 space-y-1.5 block">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111]">
+              <Sparkle size={15} weight="bold" />
+              AI 교무 비서
+            </div>
+            <div className="font-mono-meta text-[12px] text-[#5C5B58]">
+              규정 {db.regulations.length}개 근거
+            </div>
+            <div className="text-[11.5px] text-[#787774]">Q&amp;A · 공문 초안 HWPX</div>
+          </Link>
+          <Link href="/handbook" className="flat-card flat-card-interactive p-4 space-y-1.5 block">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#111111]">
+              <BookBookmark size={15} weight="bold" />
+              매뉴얼 · 인수인계
+            </div>
+            <div className="font-mono-meta text-[12px] text-[#5C5B58]">
+              노트 {db.handoverNotes.length}건
+            </div>
+            <div className="text-[11.5px] text-[#787774]">3~2월 체크리스트 · 온보딩</div>
+          </Link>
         </section>
 
         {/* Stage 2 Operational Modules 3-Column Strip */}

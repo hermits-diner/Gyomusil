@@ -39,6 +39,7 @@ interface SettingsPayload {
     resendConfigured: boolean;
     cronSecretConfigured: boolean;
     webhookEnvConfigured: boolean;
+    geminiConfigured?: boolean;
     appUrl: string;
   };
   notificationConfig: NotificationChannelConfig;
@@ -306,6 +307,12 @@ export function AdminSettingsWorkspace({ currentUserRole }: { currentUserRole: U
           ? "환경변수 활성"
           : "미설정",
       hint: "아래 알림 채널 설정 또는 SCHOOL_WEBHOOK_URL",
+    },
+    {
+      label: "Gemini API (AI 교무 비서)",
+      ok: Boolean(data.envStatus.geminiConfigured),
+      status: data.envStatus.geminiConfigured ? "설정됨" : "폴백 모드",
+      hint: "GEMINI_API_KEY, GEMINI_MODEL (미설정 시 로컬 근거/템플릿 동작)",
     },
   ];
 

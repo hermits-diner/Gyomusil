@@ -41,6 +41,14 @@ import {
   createDefaultSubstitutions,
   createDefaultTimetableEntries,
 } from "./stage4-seed";
+import {
+  createDefaultClubPrograms,
+  createDefaultCreditSupportPrograms,
+  createDefaultFieldTrips,
+  createDefaultHandbookTasks,
+  createDefaultHandoverNotes,
+  createDefaultRecordProgressItems,
+} from "./stage5-seed";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "gyomusil-db.json");
@@ -190,6 +198,32 @@ export function hydrateDatabase(
   }
   if (!Array.isArray(parsed.academicYearArchives)) {
     parsed.academicYearArchives = createDefaultAcademicYearArchives();
+    mutated = true;
+  }
+
+  // Stage 5
+  if (!Array.isArray(parsed.recordProgressItems)) {
+    parsed.recordProgressItems = createDefaultRecordProgressItems(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.creditSupportPrograms)) {
+    parsed.creditSupportPrograms = createDefaultCreditSupportPrograms(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.handbookTasks)) {
+    parsed.handbookTasks = createDefaultHandbookTasks(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.handoverNotes)) {
+    parsed.handoverNotes = createDefaultHandoverNotes(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.clubPrograms)) {
+    parsed.clubPrograms = createDefaultClubPrograms(parsed.school.id);
+    mutated = true;
+  }
+  if (!Array.isArray(parsed.fieldTrips)) {
+    parsed.fieldTrips = createDefaultFieldTrips(parsed.school.id);
     mutated = true;
   }
 

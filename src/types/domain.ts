@@ -562,6 +562,158 @@ export interface AcademicYearArchive {
   };
 }
 
+// --- Stage 5 Student Record Cross-Check & High School Credit System Support ---
+
+export type RecordAreaType =
+  | "교과세특"
+  | "자율활동"
+  | "동아리활동"
+  | "진로활동"
+  | "행동특성"
+  | "개인별세특";
+
+export type RecordCheckStatus =
+  | "NOT_STARTED"
+  | "IN_PROGRESS"
+  | "READY_FOR_CHECK"
+  | "CHECK_1_DONE"
+  | "NEEDS_FIX"
+  | "APPROVED";
+
+export interface RecordProgressItem {
+  id: string;
+  schoolId: string;
+  grade: string;
+  className: string;
+  area: RecordAreaType;
+  subjectName: string;
+  subjectDept: string;
+  authorId: string;
+  authorName: string;
+  totalStudents: number;
+  completedStudents: number;
+  status: RecordCheckStatus;
+  reviewer1Id?: string;
+  reviewer1Name?: string;
+  reviewer2Id?: string;
+  reviewer2Name?: string;
+  reviewNote?: string;
+  dueDate: string; // YYYY-MM-DD
+  updatedAt: string;
+}
+
+export type CreditSupportType = "예방지도" | "보충지도";
+export type CreditSupportProgramStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED";
+export type CreditSupportSessionStatus = "SCHEDULED" | "DONE" | "CANCELLED";
+
+export interface CreditSupportSession {
+  id: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM
+  topic: string;
+  attendedCount: number;
+  targetCount: number;
+  status: CreditSupportSessionStatus;
+  linkedAllowanceActivityId?: string;
+  note?: string;
+}
+
+export interface CreditSupportProgram {
+  id: string;
+  schoolId: string;
+  grade: string;
+  subjectName: string;
+  subjectDept: string;
+  type: CreditSupportType;
+  teacherId: string;
+  teacherName: string;
+  requiredHours: number;
+  targetStudentCodes: string[];
+  completedStudentCodes: string[];
+  status: CreditSupportProgramStatus;
+  sessions: CreditSupportSession[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HandbookTask {
+  id: string;
+  schoolId: string;
+  month: number; // 1~12
+  deptName: string;
+  title: string;
+  description: string;
+  linkedPath?: string;
+  isOnboarding?: boolean;
+  completed: boolean;
+  completedBy?: string;
+  completedAt?: string;
+}
+
+export interface HandoverNote {
+  id: string;
+  schoolId: string;
+  deptName: string;
+  roleTag: string;
+  title: string;
+  content: string;
+  tips: string[];
+  authorName: string;
+  updatedAt: string;
+}
+
+export type ClubCategory = "창체동아리" | "자율동아리" | "진로활동";
+
+export interface ClubProgram {
+  id: string;
+  schoolId: string;
+  category: ClubCategory;
+  name: string;
+  advisorId: string;
+  advisorName: string;
+  roomName: string;
+  memberCount: number;
+  plannedHours: number;
+  completedHours: number;
+  summary: string;
+}
+
+export interface FieldTripBus {
+  busNo: string;
+  classScope: string;
+  headcount: number;
+  leadTeacherName: string;
+  subTeacherName: string;
+  safetyOfficerName: string;
+}
+
+export interface FieldTripChecklistItem {
+  id: string;
+  label: string;
+  category: "사전답사" | "안전·차량" | "행정·심의";
+  done: boolean;
+  ownerName?: string;
+}
+
+export type FieldTripStatus = "PLANNING" | "APPROVED" | "COMPLETED";
+
+export interface FieldTripPlan {
+  id: string;
+  schoolId: string;
+  title: string;
+  grade: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  destination: string;
+  totalStudents: number;
+  status: FieldTripStatus;
+  buses: FieldTripBus[];
+  checklist: FieldTripChecklistItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface GyomusilDatabase {
   school: School;
   orgUnits: OrgUnit[];
@@ -590,4 +742,10 @@ export interface GyomusilDatabase {
   customHwpxTemplates: CustomHwpxTemplate[];
   auditLogs: AuditLogEntry[];
   academicYearArchives: AcademicYearArchive[];
+  recordProgressItems: RecordProgressItem[];
+  creditSupportPrograms: CreditSupportProgram[];
+  handbookTasks: HandbookTask[];
+  handoverNotes: HandoverNote[];
+  clubPrograms: ClubProgram[];
+  fieldTrips: FieldTripPlan[];
 }
